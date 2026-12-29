@@ -376,7 +376,7 @@ function drawRaceScene() {
     const ch = cw * .514;
     const x = roadCenter + lane * (w * (.24 + progress * .28)) - cw / 2;
     const y = horizon + (h - horizon) * (.20 + progress * .45) - ch * .53;
-    const imageSpec = isPlayer ? { ...paint, number: PLAYER_BASE.number, model: PLAYER_BASE.model } : spec;
+    const imageSpec = isPlayer ? { ...paint, number: PLAYER_BASE.number, model: PLAYER_BASE.model, shape: 'hatch' } : spec;
     const svg = carSvg(imageSpec);
     const img = getSvgImage(svg);
     if (img?.complete) { ctx.save(); ctx.globalAlpha = .58 + progress * .42; ctx.drawImage(img, x, y, cw, ch); ctx.restore(); }
