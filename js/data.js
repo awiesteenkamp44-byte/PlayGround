@@ -18,9 +18,11 @@ export const PAINTS = [
 
 export const PLAYER_BASE = {
   name: 'Die Kalahari Kou',
-  model: 'Kou 351 Coupé',
+  model: '1993 Volkswagen Citi Golf 1.3 L Shuttle',
+  photo: 'assets/vehicles/vw-citi-36008.webp',
+  stock: '16C915400',
   number: '27',
-  shape: 'coupe',
+  shape: 'hatch',
 };
 
 export const UPGRADES = [
@@ -86,7 +88,7 @@ export const OPPONENTS = [
     id: 'petrol-pete',
     name: 'Petrol Pete',
     car: 'Geelblits',
-    model: 'Sonskyn 1600',
+    model: '1995 Volkswagen Golf 3 GTI 2.0 8V',
     town: 'Beaufort-Wes',
     stars: 1,
     reward: 1800,
@@ -94,7 +96,7 @@ export const OPPONENTS = [
     defeatLine: 'Sjuut... daai ou Kou loop beter as wat hy lyk. Ek koop volgende ronde ’n groter carburateur.',
     winLine: 'Geel is vinniger. Dis wetenskap, my ma het dit gesê.',
     carSpec: {
-      shape: 'hatch', number: '07', body: '#f2b632', light: '#ffd978', dark: '#a86a0d',
+      shape: 'hatch', number: '07', body: '#f2b632', light: '#ffd978', dark: '#a86a0d', photo: 'assets/vehicles/vw-golf3-gti-1995.webp', stock: 'E38C09654',
       stripe: '#1c1b1a', accent: '#1c1b1a', rim: '#d8d4ca', spoiler: true, stripeStyle: 'side',
     },
     perf: { torque: 278, mass: 1210, grip: 0.9, turboMult: 1, nosMult: 1, nosCapacity: 0 },
@@ -104,7 +106,7 @@ export const OPPONENTS = [
     id: 'oom-dawie',
     name: 'Oom Dawie',
     car: 'Die Dorsvlegel',
-    model: 'Kalahari Bakkie',
+    model: '2013 Toyota Hilux 3.0 D-4d Raider 4x4',
     town: 'Loxton',
     stars: 2,
     reward: 2500,
@@ -112,7 +114,7 @@ export const OPPONENTS = [
     defeatLine: 'Nou kyk, daai ding van jou kan maar. Kom drink ’n koffie by Oom, jy het dit verdien.',
     winLine: 'Moet nooit ’n bakkie onderskat wat al drie oeste oorleef het nie.',
     carSpec: {
-      shape: 'bakkie', number: '22', body: '#7f9253', light: '#b1c27c', dark: '#3f4f29',
+      shape: 'bakkie', number: '22', body: '#7f9253', light: '#b1c27c', dark: '#3f4f29', photo: 'assets/vehicles/toyota-hilux-36008.webp', stock: 'DC0713366',
       stripe: '#f1e3c3', accent: '#f1e3c3', rim: '#d8d4ca', rollbar: true, stripeStyle: 'side',
     },
     perf: { torque: 338, mass: 1480, grip: 0.97, turboMult: 1.08, nosMult: 1.25, nosCapacity: 2.0 },
@@ -122,7 +124,7 @@ export const OPPONENTS = [
     id: 'nandi-nyala',
     name: 'Nandi Nyala',
     car: 'Swart Mamba',
-    model: 'Mamba GT',
+    model: '2005 BMW 3 Series 330i (E90)',
     town: 'Prins Albert',
     stars: 3,
     reward: 3800,
@@ -130,7 +132,7 @@ export const OPPONENTS = [
     defeatLine: 'Jou reaksie was skerper as myne. Onthou my naam, want ek kom terug.',
     winLine: 'Die mamba byt altyd twee keer. Jy het net een keer gesien.',
     carSpec: {
-      shape: 'muscle', number: '13', body: '#20242a', light: '#4d5763', dark: '#08090b',
+      shape: 'sedan', number: '13', body: '#20242a', light: '#4d5763', dark: '#08090b', photo: 'assets/vehicles/bmw-330i-2005.webp', stock: '8E4C09421',
       stripe: '#2fae72', accent: '#d9b24c', rim: '#c9a159', stripeStyle: 'dual', spoiler: true, scoop: true,
     },
     perf: { torque: 322, mass: 1270, grip: 1.03, turboMult: 1.09, nosMult: 1.25, nosCapacity: 2.0 },
@@ -140,7 +142,7 @@ export const OPPONENTS = [
     id: 'vaal-vlam',
     name: 'Vaal Vlam',
     car: 'Rooi Duiwel',
-    model: 'Vaal 429',
+    model: '2019 Volkswagen Golf 7 GTI 2.0 TSI DSG',
     town: 'Parys',
     stars: 4,
     reward: 5500,
@@ -148,7 +150,7 @@ export const OPPONENTS = [
     defeatLine: 'Vervloek! Daai oranje blits het my asem weggeneem. Gaaf gery, man.',
     winLine: 'Die Duiwel lag laaste. Groet vir die ouens in die stof.',
     carSpec: {
-      shape: 'muscle', number: '44', body: '#c83425', light: '#f06d4c', dark: '#6c1511',
+      shape: 'hatch', number: '44', body: '#c83425', light: '#f06d4c', dark: '#6c1511', photo: 'assets/vehicles/vw-golf7-36008.webp', stock: '88AF05272',
       stripe: '#f4b53c', accent: '#f4b53c', rim: '#e6c17d', stripeStyle: 'dual', spoiler: true, scoop: true, flames: true,
     },
     perf: { torque: 380, mass: 1350, grip: 1.08, turboMult: 1.18, nosMult: 1.3, nosCapacity: 2.2 },
@@ -158,7 +160,7 @@ export const OPPONENTS = [
     id: 'karookoning',
     name: 'Die Karookoning',
     car: 'Goudkoors',
-    model: 'Kroon 500',
+    model: '2026 Chery Tiggo 4 PRO 1.5 Comfort CVT',
     town: 'Die Groot Karoo',
     stars: 5,
     reward: 9000,
@@ -166,13 +168,24 @@ export const OPPONENTS = [
     defeatLine: 'Die kroon is swaar, seun. Dis tyd dat iemand anders hom dra. Dra hom mooi.',
     winLine: 'Die Karoo buig net voor die son. Jy is nog nie warm genoeg nie.',
     carSpec: {
-      shape: 'muscle', number: '01', body: '#dfa52c', light: '#ffe08a', dark: '#7a5210',
+      shape: 'sedan', number: '01', body: '#dfa52c', light: '#ffe08a', dark: '#7a5210', photo: 'assets/vehicles/chery-tiggo4pro-36008.webp', stock: '083211337',
       stripe: '#171513', accent: '#171513', rim: '#f1e3bd', stripeStyle: 'dual', spoiler: true, scoop: true, crown: true,
     },
     perf: { torque: 422, mass: 1280, grip: 1.14, turboMult: 1.25, nosMult: 1.36, nosCapacity: 2.4 },
     ai: { reaction: [0.14, 0.22], shiftRpm: 7300, shiftJitter: 60, nosAt: 70 },
   },
 ];
+
+// Fictional driver personas race real South African-market cars from WeBuyCars listings.
+// No manufacturer sponsorship is implied.
+export const ERA_CARS = [
+  { era: '1990–1999', label: 'Die negentigs', inspiration: 'Citi Golf · Golf 3 GTI', color: '#ef7a26' },
+  { era: '2000–2009', label: 'Die tweeduisends', inspiration: 'BMW 330i · 3-reeks', color: '#1f7d57' },
+  { era: '2010–2019', label: 'Die 2010’s', inspiration: 'Hilux · Golf 7 GTI', color: '#24599a' },
+  { era: '2020–2026', label: 'Nou', inspiration: '2026 Tiggo 4 PRO', color: '#c63d2d' },
+];
+
+export const VEHICLE_SOURCE = 'https://www.webuycars.co.za/cars-for-sale';
 
 export const HOWTO_STEPS = [
   {

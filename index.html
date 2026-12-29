@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="af">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#151612">
+  <meta name="description" content="Vlamspoor — ’n Afrikaanse drag-ren-avontuur deur die Suid-Afrikaanse Karoo.">
+  <title>VLAMSPOOR — Karoo-beker</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts/fonts.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app" class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Vlamspoor tuis" data-action="home"><span class="brand-mark">V</span><span class="brand-word">VLAM<span>SPOOR</span></span></a>
+      <div class="top-meta"><span class="season-kicker">SEISOEN 01</span><span class="season-name">KAROO-BEKER</span></div>
+      <div class="top-actions"><div class="cash-pill"><span class="coin">R</span><span id="cash-value">R 0</span></div><button class="icon-button sound-button" id="sound-toggle" aria-label="Klank af" title="Klank af">♫</button><button class="icon-button" data-action="howto" aria-label="Hoe om te speel" title="Hoe om te speel">?</button></div>
+    </header>
+
+    <section id="screen-home" class="screen home-screen">
+      <div class="home-copy"><div class="eyebrow"><i></i> ’N KAROO-DRAGRENNER</div><h1>STOF.<br><em>BRAND.</em><br>GLORIE.</h1><p class="home-lede">Die Karoo roep. Die teer wag. Hou die gas plat en wys die hele Suid-Afrika hoe ’n wenner klink.</p>
+        <div class="home-stats"><div><strong>402<span>m</span></strong><small>KWARTM YL</small></div><div><strong>5</strong><small>UITDAGERS</small></div><div><strong>’90<span>–’26</span></strong><small>SA-MOTOREËRS</small></div></div>
+        <button class="primary-button start-button" data-action="start"><span>BEGIN DIE SEISOEN</span><b>→</b></button><button class="text-button" data-action="howto">HOE OM TE SPEEL <span>↗</span></button>
+      </div>
+      <div class="home-art"><div class="art-sun"></div><div class="art-mountain mountain-back"></div><div class="art-mountain mountain-front"></div><div class="art-road"><i></i><i></i><i></i></div><div class="home-car" id="home-car"></div><div class="art-dust dust-one"></div><div class="art-dust dust-two"></div><span class="art-plate">27 · KAA</span><span class="art-caption">KAROO SKIETBAAN<br><small>NOORD-KAAP · SUID-AFRIKA</small></span><div class="art-stamp">SUID<br><b>AFRIKA</b><span>•</span> 2026</div></div>
+      <div class="home-bottom"><span>’N SPEL VIR DIE LANGPAD</span><span>GEBou MET STOF EN DROOMS <b>✳</b></span><span>© VLAMSPOOR MOTORSPORT</span></div>
+    </section>
+
+    <section id="screen-garage" class="screen garage-screen hidden">
+      <div class="screen-heading"><div><div class="eyebrow"><i></i> JOU MOTOR · JOU REËLS</div><h2>DIE <em>WERKSWINKEL</em></h2></div><button class="back-button" data-action="home">← TERUG</button></div>
+      <div class="garage-layout"><div class="garage-visual"><div class="garage-topline"><span>01 / 06 &nbsp; KAROO-SKOOTER</span><span class="status-dot">GEREED</span></div><div class="garage-scene"><div class="garage-sun"></div><div class="garage-horizon"></div><div class="garage-car" id="garage-car"></div><div class="garage-ground"></div><span class="garage-model" id="garage-model">1990s-STYL KALAHARI KOU</span></div><div class="paint-row"><span>VERFKLEUR</span><div id="paint-options" class="paint-options"></div></div><div class="car-specs"><div><small>ENJIN</small><strong id="spec-engine">320 <i>NM</i></strong></div><div><small>GEWIG</small><strong id="spec-weight">1 300 <i>KG</i></strong></div><div><small>GRYP</small><strong id="spec-grip">0.98 <i>G</i></strong></div><div><small>NOS</small><strong id="spec-nos">2.0 <i>S</i></strong></div></div></div>
+        <div class="upgrade-panel"><div class="panel-heading"><div><div class="eyebrow"><i></i> BOU JOU PAD</div><h3>MAAK HOM <em>VINNIGER.</em></h3></div><span class="cash-small" id="garage-cash">R 0</span></div><div id="upgrade-list" class="upgrade-list"></div><div class="garage-footer"><p>Moenie alles op die enjin spandeer nie. ’n Goeie wegspring en perfekte ratte wen die ren.</p><button class="primary-button race-button" data-action="rivals"><span>KIES JOU TEENSTANDER</span><b>→</b></button></div></div></div>
+      <div class="era-strip"><span class="era-label">SUID-AFRIKAANSE MOTOR-ERA’S · MODELLE OP WBC</span><div id="era-list" class="era-list"></div><a class="source-link" href="https://www.webuycars.co.za/cars-for-sale" target="_blank" rel="noreferrer">BRON ↗</a></div>
+    </section>
+
+    <section id="screen-rivals" class="screen rivals-screen hidden">
+      <div class="screen-heading"><div><div class="eyebrow"><i></i> DIE PAD NA DIE BEKER</div><h2>KIES JOU <em>REN.</em></h2></div><button class="back-button" data-action="garage">← WERKSWINKEL</button></div>
+      <div class="rival-intro"><span class="track-pin">⌖</span><div><b>KAROO SKIETBAAN</b><span>402 METER · LOODREG · GEEN VERSKONINGS</span></div><span class="track-time">15:42 <small>✓ BESTUURBAAR</small></span></div>
+      <div id="rival-list" class="rival-list"></div>
+      <div class="rival-footer"><span>JOU MOTOR IS GEREED.</span><span>JOU TROTS OOK?</span><span>↓ KIES ’N UITDAGER</span></div>
+    </section>
+
+    <section id="screen-race" class="screen race-screen hidden">
+      <div class="race-top"><button class="race-exit" data-action="quit-race" aria-label="Verlaat ren">← <span>STAKE</span></button><div class="race-track-title"><b>KAROO SKIETBAAN</b><small>KWARTMYL · 402 METER</small></div><div class="race-wallet" id="race-cash">R 0</div></div>
+      <div class="race-scene" id="race-scene"><canvas id="race-canvas" aria-label="Dragren op die Karoo-teerpad"></canvas><div class="race-vignette"></div><div class="race-raceway-label"><span>▰▰▰</span> NOORD-KAAP <span>▰▰▰</span></div><div class="distance-board"><span id="distance-label">VOORBEGIN</span><b id="distance-value">402 <small>M</small></b></div><div id="tree-lights" class="tree-lights"><div class="tree-label">JOU<br>LANE</div><div class="bulbs"><i class="bulb pre" id="pre-stage"></i><i class="bulb pre" id="stage"></i><i class="bulb amber" id="amber-1"></i><i class="bulb amber" id="amber-2"></i><i class="bulb amber" id="amber-3"></i><i class="bulb green" id="green-lamp"></i><i class="bulb red" id="red-lamp"></i></div><span class="tree-status" id="tree-status">STAAN BY</span></div><div class="race-count" id="race-count"></div><div class="race-flag">SADC<br><b>🇿🇦</b></div></div>
+      <div class="race-bottom"><div class="dash-grid"><div class="dash-unit speed-unit"><span class="dash-label">SPOED</span><div class="speed-read"><b id="speed-read">000</b><span>KM/H</span></div><div class="dash-sub">TOP &nbsp;<b id="top-speed">000</b> KM/H</div></div><div class="dash-unit gear-unit"><span class="dash-label">RAT</span><b id="gear-read" class="gear-read">N</b><div class="dash-sub" id="shift-feedback">SKAKEL IN DIE GROEN</div></div><div class="dash-unit rpm-unit"><div class="rpm-heading"><span class="dash-label">ENJIN-TOERE</span><b id="rpm-read">1 050</b></div><div class="rpm-track"><div class="rpm-red-zone"></div><div id="rpm-bar" class="rpm-bar"></div><i id="rpm-needle" class="rpm-needle"></i></div><div class="rpm-scale"><span>0</span><span>2</span><span>4</span><span>6</span><span class="green-scale">7</span><span>8 ×1000</span></div><div class="shift-zone-label"><span>RATTE</span><b>GROEN STROOK &nbsp; 6 600–7 750 RPM</b></div></div><div class="dash-unit nos-unit"><span class="dash-label">STIKSTOF</span><div class="nos-gauge"><div class="nos-bottle"><div id="nos-fill" class="nos-fill"></div></div><b id="nos-left">2.0<span>S</span></b></div><div class="nos-hint">DRUK N / NOS</div></div></div>
+        <div class="progress-wrap"><div class="progress-meta"><span>WENSTREEP</span><span id="progress-text">0 / 402 M</span><span id="race-timer">00.000</span></div><div class="progress-track"><div id="progress-fill" class="progress-fill"></div><div class="finish-marker"></div><div id="opponent-progress" class="opponent-progress"></div></div></div>
+        <div class="control-row"><button id="gas-control" class="control-button gas-control" aria-label="Hou in om te versnel"><span class="control-key">SPASIE</span><span class="control-icon">⌁</span><span class="control-name">GAS</span><span class="touch-caption">HOU IN</span></button><button id="shift-control" class="control-button shift-control" aria-label="Skakel rat"><span class="control-key">SHIFT / ↑</span><span class="control-icon">⇧</span><span class="control-name">SKAKEL</span><span class="touch-caption">TIK OP TOERE</span></button><button id="nos-control" class="control-button nos-control" aria-label="Aktiveer stikstof"><span class="control-key">N</span><span class="control-icon">N₂O</span><span class="control-name">STIKSTOF</span><span class="touch-caption">DRUK VIR KRAG</span></button></div>
+      </div>
+    </section>
+
+    <section id="screen-result" class="screen result-screen hidden"><div class="result-header"><a class="brand" href="#" data-action="home"><span class="brand-mark">V</span><span class="brand-word">VLAM<span>SPOOR</span></span></a><div id="result-season">KAROO-BEKER · UITDAGING 1/5</div></div><div class="result-content"><div id="result-badge" class="result-badge">WENNER</div><div class="result-grid"><div class="result-main"><div class="eyebrow"><i></i> <span id="result-kicker">DIE STOF HET GEVAL</span></div><h2 id="result-title">DIE PAD<br><em>BEHOORT</em><br>AAN JOU.</h2><p id="result-quote">Jy het die Karoo laat bewe. Nog ’n sleutel op jou sleutelring.</p><div class="result-time"><span>JOU KWARTMYL</span><b id="result-et">00.000</b><small id="result-trap">0 KM/H BY DIE WENSTREEP</small></div></div><div class="result-card"><div class="result-card-top"><span>REN-KAART</span><span>NO. <b id="result-number">01</b></span></div><div class="result-driver"><span class="result-avatar">V</span><div><small>JY HET GERY</small><b>DIE KALAHARI KOU</b></div><span class="result-stars">★ ★ ★</span></div><div class="result-score"><div><span>REAKSIE</span><b id="result-reaction">0.000 S</b></div><div><span>60 VOET</span><b id="result-sixty">0.000 S</b></div><div><span>PERFEKTE RATTE</span><b id="result-shifts">0 / 4</b></div><div><span>STIKSTOF GEBRUIK</span><b id="result-nos">0.0 S</b></div></div><div id="reward-line" class="reward-line">+ R 0 <span>REN-BELO-NING</span></div><div class="result-progress"><span id="result-progress-text">SEISOEN-VORDERING</span><div><i id="season-progress"></i></div></div></div></div><div class="result-actions"><button id="result-primary" class="primary-button" data-action="continue"><span>VOLGENDE UITDAGING</span><b>→</b></button><button class="text-button" data-action="garage">TERUG WERKSWINKEL TOE ↗</button></div></div><div class="result-footer"><span>402 METER SE KAROO-TEER</span><span>GEBou MET STOF EN DROOMS <b>✳</b></span><span>VLAMSPOOR MOTORSPORT</span></div></section>
+
+    <div id="modal-layer" class="modal-layer hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-scrim" data-action="close-modal"></div><div class="modal-card"><button class="modal-close" data-action="close-modal" aria-label="Maak toe">×</button><div class="eyebrow"><i></i> VLAMSPOOR MOTORSPORT</div><h2 id="modal-title">HOE OM <em>TE SPEEL.</em></h2><div id="modal-content"></div><button class="primary-button modal-done" data-action="close-modal"><span>REG, EK IS GEREED</span><b>→</b></button></div></div>
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+  <script type="module" src="js/game.js"></script>
+</body>
+</html>
