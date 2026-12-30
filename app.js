@@ -3,17 +3,69 @@
   'use strict';
 
   const DATA = window.MUSIC_DATA || { songs: [], packs: {} };
-  const SONGS = DATA.songs || [];
+  const SONG_FIELDS = Array.isArray(DATA.fields) ? DATA.fields : null;
+  const SONGS = SONG_FIELDS
+    ? (DATA.songs || []).map((row) => {
+      const song = {};
+      SONG_FIELDS.forEach((field, i) => {
+        if (row[i] !== null && row[i] !== undefined) song[field] = row[i];
+      });
+      if (!song.fact) song.fact = `’n ${song.year}-snit deur ${song.artist}.`;
+      if (!song.source && song.trackId) song.source = `https://music.apple.com/za/song/${song.trackId}?uo=4`;
+      return song;
+    })
+    : (DATA.songs || []);
   const PACKS = DATA.packs || {};
   const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
   const ROUNDS = 8;
   const ROUND_SECONDS = 25;
+  const CLIP_SECONDS = 14;
   const BASE_POINTS = 100;
   const TIME_BONUS_PER_SECOND = 4;
   const HINT_COST = 25;
   const STORAGE_BEST = 'raaiDieLied.best.v1';
   const STORAGE_SOUND = 'raaiDieLied.sound.v1';
+  const STORAGE_MODE = 'raaiDieLied.mode.v1';
   const RING_CIRCUMFERENCE = 2 * Math.PI * 30;
+  const QUESTION_TYPES = ['titel', 'kunstenaar', 'jaar'];
+  const HINT_LABELS = { title: 'Titel', artist: 'Kunstenaar', year: 'Jaar' };
+  const MODE_DEFS = {
+    titel: {
+      label: 'Titel',
+      kicker: 'Raai die liedjie',
+      question: 'Watter liedjie hoor jy?',
+      tip: 'Kies een van die vier titels.',
+      answersLabel: 'Kies die liedjie',
+      field: 'title',
+      hints: ['artist', 'year'],
+      homeHint: 'Luister en kies die liedjietitel uit vier opsies.'
+    },
+    kunstenaar: {
+      label: 'Kunstenaar',
+      kicker: 'Raai die kunstenaar',
+      question: 'Wie sing hierdie liedjie?',
+      tip: 'Kies een van die vier kunstenaars.',
+      answersLabel: 'Kies die kunstenaar',
+      field: 'artist',
+      hints: ['title', 'year'],
+      homeHint: 'Luister en kies wie die liedjie sing uit vier kunstenaars.'
+    },
+    jaar: {
+      label: 'Jaar',
+      kicker: 'Raai die jaar',
+      question: 'Watter jaar is dit vrygestel?',
+      tip: 'Kies een van die vier jare.',
+      answersLabel: 'Kies die jaar',
+      field: 'year',
+      hints: ['title', 'artist'],
+      homeHint: 'Luister en kies die vrystellingsjaar uit vier jare.'
+    },
+    gemeng: {
+      label: 'Gemeng',
+      kicker: 'Gemeng',
+      homeHint: 'Titel, kunstenaar en jaar wissel elke ronde — bly wakker!'
+    }
+  };
 
   const $ = (id) => document.getElementById(id);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
@@ -37,6 +89,8 @@
     startBtn: $('startBtn'),
     selectionBlurb: $('selectionBlurb'),
     packButtons: $$('.pack'),
+    modeButtons: $$('.mode-btn'),
+    modeHint: $('modeHint'),
     gamePackTag: $('packTag'),
     quitBtn: $('quitBtn'),
     roundNow: $('roundNow'),
@@ -54,6 +108,8 @@
     audioEl: $('audioEl'),
     quizCard: $('quizCard'),
     questionView: $('questionView'),
+    quizKicker: $('quizKicker'),
+    quizTitle: $('quizTitle'),
     revealView: $('revealView'),
     timerBox: $('timerBox'),
     timerRing: $('timerRing'),
@@ -102,6 +158,10 @@
 
   const state = {
     packKey: 'volle',
+    mode: 'titel',
+    questionType: 'titel',
+    questionPlan: [],
+    hintSlots: ['artist', 'year'],
     queue: [],
     index: 0,
     total: ROUNDS,
@@ -113,7 +173,7 @@
     answered: false,
     current: null,
     options: [],
-    hints: { artist: false, year: false },
+    hints: { title: false, artist: false, year: false },
     hintCost: 0,
     timeLeft: ROUND_SECONDS,
     timerEndAt: 0,
@@ -171,6 +231,13 @@
     return `${mins}:${String(secs).padStart(2, '0')}`;
   }
 
+  function formatCount(value) {
+    const num = Number(value) || 0;
+    if (num >= 10000) return `${Math.round(num / 1000)}k`;
+    if (num >= 1000) return `${(num / 1000).toFixed(1).replace('.', ',').replace(',0', '')}k`;
+    return String(num);
+  }
+
   function hashString(text) {
     let hash = 2166136261;
     for (let i = 0; i < text.length; i += 1) {
@@ -193,7 +260,11 @@
   function packSongs(packKey) {
     const pack = PACKS[packKey];
     if (!pack) return [];
-    return (pack.songs || []).map((id) => SONG_BY_ID.get(id)).filter(Boolean);
+    if (Array.isArray(pack.songs)) {
+      return pack.songs.map((id) => SONG_BY_ID.get(id)).filter(Boolean);
+    }
+    if (packKey === 'volle') return SONGS.slice();
+    return SONGS.filter((song) => song.cat === packKey);
   }
 
   function announce(message) {
@@ -249,12 +320,29 @@
 
   function refreshPackMeta() {
     $$('[data-total-songs]').forEach((node) => {
-      node.textContent = String(SONGS.length);
+      node.textContent = formatCount(SONGS.length);
+      node.title = `${SONGS.length} liedjies`;
     });
     $$('[data-count-for]').forEach((node) => {
       const key = node.dataset.countFor;
       const count = packSongs(key).length;
-      node.textContent = String(count);
+      node.textContent = formatCount(count);
+      node.title = `${count} liedjies`;
+    });
+    $$('[data-range-for]').forEach((node) => {
+      const pool = packSongs(node.dataset.rangeFor);
+      if (!pool.length) return;
+      let min = Infinity;
+      let max = -Infinity;
+      pool.forEach((song) => {
+        const year = Number(song.year);
+        if (!Number.isFinite(year)) return;
+        if (year < min) min = year;
+        if (year > max) max = year;
+      });
+      if (Number.isFinite(min) && Number.isFinite(max)) {
+        node.textContent = min === max ? String(min) : `${min}–${max}`;
+      }
     });
     $$('[data-best]').forEach((node) => {
       const key = node.dataset.best;
@@ -274,6 +362,28 @@
     });
     const pack = PACKS[state.packKey];
     if (pack && el.selectionBlurb) el.selectionBlurb.textContent = pack.blurb || '';
+    refreshModeMeta();
+  }
+
+  function refreshModeMeta() {
+    el.modeButtons.forEach((button) => {
+      const selected = button.dataset.mode === state.mode;
+      button.classList.toggle('is-selected', selected);
+      button.setAttribute('aria-checked', selected ? 'true' : 'false');
+    });
+    const def = MODE_DEFS[state.mode];
+    if (def && el.modeHint) el.modeHint.textContent = def.homeHint;
+  }
+
+  function selectMode(modeKey, options = {}) {
+    if (!MODE_DEFS[modeKey]) return;
+    state.mode = modeKey;
+    storage.set(STORAGE_MODE, modeKey);
+    refreshModeMeta();
+    if (options.focus) {
+      const btn = el.modeButtons.find((b) => b.dataset.mode === modeKey);
+      if (btn) btn.focus();
+    }
   }
 
   function selectPack(packKey, options = {}) {
@@ -287,6 +397,26 @@
   }
 
   function setupHome() {
+    el.modeButtons.forEach((button, i) => {
+      button.addEventListener('click', () => selectMode(button.dataset.mode));
+      button.addEventListener('keydown', (event) => {
+        const keys = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'];
+        if (!keys.includes(event.key)) return;
+        event.preventDefault();
+        let nextIndex = i;
+        if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          nextIndex = (i + 1) % el.modeButtons.length;
+        } else if (event.key === 'ArrowLeft' || event.key === 'ArrowUp') {
+          nextIndex = (i - 1 + el.modeButtons.length) % el.modeButtons.length;
+        } else if (event.key === 'Home') {
+          nextIndex = 0;
+        } else if (event.key === 'End') {
+          nextIndex = el.modeButtons.length - 1;
+        }
+        selectMode(el.modeButtons[nextIndex].dataset.mode, { focus: true });
+      });
+    });
+
     el.packButtons.forEach((button, i) => {
       button.addEventListener('click', () => selectPack(button.dataset.pack));
       button.addEventListener('keydown', (event) => {
@@ -360,10 +490,29 @@
     }
   }
 
+  function clipDuration() {
+    const audio = el.audioEl;
+    const mediaDuration = audio && Number.isFinite(audio.duration) && audio.duration > 0
+      ? audio.duration
+      : CLIP_SECONDS;
+    return Math.min(CLIP_SECONDS, mediaDuration);
+  }
+
   function updateAudioTime() {
     const audio = el.audioEl;
-    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 14;
-    const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    if (!audio) return;
+    const duration = clipDuration();
+    const raw = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+    if (!state.answered && !audio.paused && raw >= CLIP_SECONDS - 0.03) {
+      try { audio.currentTime = CLIP_SECONDS; } catch (err) { /* ignoreer */ }
+      audio.pause();
+      setPlayingUi(false);
+      setWaveProgress(1);
+      if (el.audioTime) el.audioTime.textContent = `${formatTime(duration)} / ${formatTime(duration)}`;
+      if (el.audioStatus) el.audioStatus.textContent = 'Klaar — druk weer om te herbeluister';
+      return;
+    }
+    const current = Math.min(raw, duration);
     if (el.audioTime) el.audioTime.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
     setWaveProgress(duration ? current / duration : 0);
   }
@@ -389,7 +538,7 @@
     const audio = el.audioEl;
     if (!audio) return;
     if (audio.paused) {
-      if (audio.ended || (Number.isFinite(audio.duration) && audio.currentTime >= audio.duration - 0.05)) {
+      if (audio.ended || (Number.isFinite(audio.currentTime) && audio.currentTime >= clipDuration() - 0.08)) {
         try { audio.currentTime = 0; } catch (err) { /* ignoreer */ }
       }
       const promise = audio.play();
@@ -413,7 +562,7 @@
 
   function seekToFraction(pct) {
     const audio = el.audioEl;
-    const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 14;
+    const duration = clipDuration();
     const clamped = Math.max(0, Math.min(1, pct));
     try {
       audio.currentTime = clamped * duration;
@@ -436,15 +585,18 @@
     audio.addEventListener('pause', () => {
       setPlayingUi(false);
       if (!audio.ended && !state.answered && el.audioStatus) {
-        el.audioStatus.textContent = audio.currentTime > 0.05
-          ? 'Gepouse — druk om verder te luister'
-          : 'Druk op speel om te luister';
+        const atClipEnd = Number.isFinite(audio.currentTime) && audio.currentTime >= clipDuration() - 0.15;
+        el.audioStatus.textContent = atClipEnd
+          ? 'Klaar — druk weer om te herbeluister'
+          : audio.currentTime > 0.05
+            ? 'Gepouse — druk om verder te luister'
+            : 'Druk op speel om te luister';
       }
     });
     audio.addEventListener('ended', () => {
       setPlayingUi(false);
       if (el.audioStatus) el.audioStatus.textContent = 'Klaar — druk weer om te herbeluister';
-      const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 14;
+      const duration = clipDuration();
       setWaveProgress(1);
       if (el.audioTime) el.audioTime.textContent = `${formatTime(duration)} / ${formatTime(duration)}`;
     });
@@ -477,8 +629,8 @@
       el.waveform.addEventListener('pointercancel', endDrag);
       el.waveform.addEventListener('keydown', (event) => {
         if (state.answered) return;
-        const duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 14;
-        const current = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+        const duration = clipDuration();
+        const current = Math.min(Number.isFinite(audio.currentTime) ? audio.currentTime : 0, duration);
         let handled = true;
         if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
           seekToFraction((current + 1) / duration);
@@ -595,30 +747,99 @@
     }
   }
 
-  function buildOptions(song) {
-    const usedTitles = new Set([normalize(song.title)]);
+  function answerValue(song, type) {
+    if (type === 'kunstenaar') return song.artist;
+    if (type === 'jaar') return String(song.year);
+    return song.title;
+  }
+
+  function buildOptions(song, type) {
+    if (type === 'jaar') {
+      const correctYear = Number(song.year);
+      const candidates = shuffle(Array.from(new Set(
+        SONGS
+          .map((candidate) => Number(candidate.year))
+          .filter((year) => Number.isFinite(year) && year !== correctYear)
+      )));
+      const picked = candidates.slice(0, 3);
+      let offset = 1;
+      while (picked.length < 3) {
+        [correctYear - offset, correctYear + offset].forEach((year) => {
+          if (picked.length < 3 && year > 1800 && !picked.includes(year)) picked.push(year);
+        });
+        offset += 1;
+      }
+      return [correctYear, ...picked]
+        .sort((a, b) => a - b)
+        .map((year, i) => ({
+          song: year === correctYear ? song : { id: `jaar-${year}`, year, title: String(year), artist: '' },
+          label: String(year),
+          key: i + 1
+        }));
+    }
+
+    const usedValues = new Set([normalize(answerValue(song, type))]);
     const pool = shuffle(SONGS.filter((candidate) => {
       if (candidate.id === song.id) return false;
-      const key = normalize(candidate.title);
-      if (usedTitles.has(key)) return false;
-      usedTitles.add(key);
+      const key = normalize(answerValue(candidate, type));
+      if (!key || usedValues.has(key)) return false;
+      usedValues.add(key);
       return true;
     }));
     const distractors = pool.slice(0, 3);
     return shuffle([song, ...distractors]).map((item, i) => ({
       song: item,
+      label: String(answerValue(item, type)),
       key: i + 1
     }));
+  }
+
+  function buildQuestionPlan(total) {
+    const plan = [];
+    while (plan.length < total) {
+      const cycle = shuffle(QUESTION_TYPES);
+      if (plan.length && cycle[0] === plan[plan.length - 1]) {
+        const swapAt = cycle.findIndex((type, i) => i > 0 && type !== plan[plan.length - 1]);
+        if (swapAt > 0) [cycle[0], cycle[swapAt]] = [cycle[swapAt], cycle[0]];
+      }
+      plan.push(...cycle.slice(0, total - plan.length));
+    }
+    return plan;
+  }
+
+  function resolveQuestionType() {
+    if (state.mode === 'gemeng') {
+      const planned = state.questionPlan[state.index];
+      return MODE_DEFS[planned] && planned !== 'gemeng' ? planned : 'titel';
+    }
+    return MODE_DEFS[state.mode] ? state.mode : 'titel';
+  }
+
+  function shuffledQueue(pool, count) {
+    let queue = shuffle(pool).slice(0, count);
+    const previousIds = (state.queue || []).map((song) => song.id).join('|');
+    const nextIds = queue.map((song) => song.id).join('|');
+    if (queue.length > 1 && previousIds && previousIds === nextIds) {
+      for (let attempt = 0; attempt < 6; attempt += 1) {
+        queue = shuffle(pool).slice(0, count);
+        if (queue.map((song) => song.id).join('|') !== previousIds) break;
+      }
+    }
+    return queue;
   }
 
   function renderQuestion() {
     const song = state.current;
     if (!song) return;
 
+    const type = resolveQuestionType();
+    const def = MODE_DEFS[type];
+    state.questionType = type;
     state.answered = false;
-    state.hints = { artist: false, year: false };
+    state.hints = { title: false, artist: false, year: false };
     state.hintCost = 0;
-    state.options = buildOptions(song);
+    state.hintSlots = def.hints.slice();
+    state.options = buildOptions(song, type);
 
     if (el.roundNow) el.roundNow.textContent = String(state.index + 1);
     if (el.gamePackTag) el.gamePackTag.textContent = (PACKS[state.packKey] && PACKS[state.packKey].label) || '';
@@ -629,22 +850,30 @@
     if (el.revealView) el.revealView.classList.remove('is-wrong', 'is-correct');
     if (el.quizCard) el.quizCard.classList.remove('is-revealed', 'has-started');
 
+    if (el.quizKicker) {
+      el.quizKicker.textContent = state.mode === 'gemeng' ? `Gemeng · ${def.kicker}` : def.kicker;
+    }
+    if (el.quizTitle) el.quizTitle.textContent = def.question;
+    if (el.answers) el.answers.setAttribute('aria-label', def.answersLabel);
+
     // leidraadbepalings
     if (el.clueRow) el.clueRow.hidden = true;
-    if (el.artistClue) el.artistClue.hidden = true;
-    if (el.yearClue) el.yearClue.hidden = true;
+    [el.artistClue, el.yearClue].forEach((clue) => {
+      if (!clue) return;
+      clue.hidden = true;
+      const label = clue.querySelector('small');
+      if (label) label.textContent = '';
+    });
     if (el.artistClueText) el.artistClueText.textContent = '';
     if (el.yearClueText) el.yearClueText.textContent = '';
-    if (el.hintArtistBtn) {
-      el.hintArtistBtn.disabled = false;
-      el.hintArtistBtn.classList.remove('is-used');
-      el.hintArtistBtn.innerHTML = 'Artiest <span>−25</span>';
-    }
-    if (el.hintYearBtn) {
-      el.hintYearBtn.disabled = false;
-      el.hintYearBtn.classList.remove('is-used');
-      el.hintYearBtn.innerHTML = 'Jaar <span>−25</span>';
-    }
+    [el.hintArtistBtn, el.hintYearBtn].forEach((btn, slot) => {
+      if (!btn) return;
+      const kind = state.hintSlots[slot];
+      btn.dataset.hintKind = kind || '';
+      btn.disabled = false;
+      btn.classList.remove('is-used');
+      btn.innerHTML = `${HINT_LABELS[kind] || ''} <span>−25</span>`;
+    });
 
     // reeks
     if (el.streakBadge) {
@@ -655,7 +884,7 @@
         el.streakBadge.hidden = true;
       }
     }
-    if (el.quizTip) el.quizTip.textContent = 'Kies een van die vier titels.';
+    if (el.quizTip) el.quizTip.textContent = def.tip;
 
     // antwoorde
     if (el.answers) {
@@ -671,8 +900,8 @@
           <span class="answer__title"></span>
           <span class="answer__mark" aria-hidden="true"></span>
         `;
-        button.querySelector('.answer__title').textContent = option.song.title;
-        button.setAttribute('aria-label', `Antwoord ${index + 1}: ${option.song.title}`);
+        button.querySelector('.answer__title').textContent = option.label;
+        button.setAttribute('aria-label', `Antwoord ${index + 1}: ${option.label}`);
         button.addEventListener('click', () => handleAnswer(index, {}));
         el.answers.appendChild(button);
       });
@@ -694,34 +923,40 @@
     if (el.quizTitle) {
       try { el.quizTitle.focus({ preventScroll: true }); } catch (err) { /* ignoreer */ }
     }
-    announce(`Ronde ${state.index + 1} van ${state.total}. Druk speel en raai die liedjie.`);
+    announce(`Ronde ${state.index + 1} van ${state.total}. ${def.question} Druk speel om te luister.`);
+  }
+
+  function useHintSlot(slot) {
+    const kind = state.hintSlots[slot];
+    if (kind) useHint(kind);
   }
 
   function useHint(kind) {
     if (state.answered || !state.current) return;
     if (state.hints[kind]) return;
+    const slot = state.hintSlots.indexOf(kind);
+    if (slot < 0) return;
     state.hints[kind] = true;
     state.hintCost += HINT_COST;
+    const song = state.current;
+    const label = HINT_LABELS[kind] || kind;
+    const value = kind === 'title' ? song.title : kind === 'artist' ? song.artist : String(song.year);
     if (el.clueRow) el.clueRow.hidden = false;
-    if (kind === 'artist') {
-      if (el.artistClue) el.artistClue.hidden = false;
-      if (el.artistClueText) el.artistClueText.textContent = state.current.artist;
-      if (el.hintArtistBtn) {
-        el.hintArtistBtn.classList.add('is-used');
-        el.hintArtistBtn.disabled = true;
-        el.hintArtistBtn.innerHTML = 'Artiest <span>−25 ✓</span>';
-      }
-      announce(`Leidraad: die artiest is ${state.current.artist}. Dit kos 25 punte.`);
-    } else {
-      if (el.yearClue) el.yearClue.hidden = false;
-      if (el.yearClueText) el.yearClueText.textContent = String(state.current.year);
-      if (el.hintYearBtn) {
-        el.hintYearBtn.classList.add('is-used');
-        el.hintYearBtn.disabled = true;
-        el.hintYearBtn.innerHTML = 'Jaar <span>−25 ✓</span>';
-      }
-      announce(`Leidraad: die jaar is ${state.current.year}. Dit kos 25 punte.`);
+    const clueBox = slot === 0 ? el.artistClue : el.yearClue;
+    const clueText = slot === 0 ? el.artistClueText : el.yearClueText;
+    if (clueBox) {
+      clueBox.hidden = false;
+      const small = clueBox.querySelector('small');
+      if (small) small.textContent = label;
     }
+    if (clueText) clueText.textContent = value;
+    const btn = slot === 0 ? el.hintArtistBtn : el.hintYearBtn;
+    if (btn) {
+      btn.classList.add('is-used');
+      btn.disabled = true;
+      btn.innerHTML = `${label} <span>−25 ✓</span>`;
+    }
+    announce(`Leidraad: die ${label.toLowerCase()} is ${value}. Dit kos 25 punte.`);
     if (el.quizTip) el.quizTip.textContent = 'Leidraad onthul — kies nou jou antwoord.';
   }
 
@@ -763,7 +998,10 @@
 
     const entry = {
       songId: song.id,
-      chosenTitle: chosen ? chosen.song.title : null,
+      questionType: state.questionType,
+      chosenLabel: chosen ? chosen.label : null,
+      correctAnswerLabel: answerValue(song, state.questionType),
+      hintsUsed: Object.keys(state.hints).filter((kind) => state.hints[kind]),
       correct,
       timedOut,
       points,
@@ -843,8 +1081,12 @@
         chips.push({ text: 'Basispunt +100', tone: 'plus' });
         chips.push({ text: `Vinnig +${entry.timeBonus}`, tone: entry.timeBonus > 0 ? 'plus' : '' });
         if (entry.streakBonus > 0) chips.push({ text: `Reeks +${entry.streakBonus}`, tone: 'plus' });
-        if (state.hints.artist) chips.push({ text: 'Artiest-leidraad −25', tone: 'minus' });
-        if (state.hints.year) chips.push({ text: 'Jaar-leidraad −25', tone: 'minus' });
+        const usedHints = Array.isArray(entry.hintsUsed) ? entry.hintsUsed : [];
+        ['title', 'artist', 'year'].forEach((kind) => {
+          if (usedHints.includes(kind)) {
+            chips.push({ text: `${HINT_LABELS[kind]}-leidraad −25`, tone: 'minus' });
+          }
+        });
         chips.push({ text: `Totaal +${entry.points}`, tone: 'total' });
       } else {
         chips.push({ text: entry.timedOut ? 'Tyd het uitgeoop' : 'Gemiste antwoord', tone: 'minus' });
@@ -902,8 +1144,10 @@
     stopTimer();
     pauseAudio();
 
-    state.queue = shuffle(pool).slice(0, Math.min(ROUNDS, pool.length));
+    const nextQueue = shuffledQueue(pool, Math.min(ROUNDS, pool.length));
+    state.queue = nextQueue;
     state.total = state.queue.length;
+    state.questionPlan = state.mode === 'gemeng' ? buildQuestionPlan(state.total) : [];
     state.index = 0;
     state.score = 0;
     state.correctCount = 0;
@@ -912,9 +1156,10 @@
     state.history = [];
     state.answered = false;
     state.current = state.queue[0];
-    state.hints = { artist: false, year: false };
+    state.hints = { title: false, artist: false, year: false };
     state.hintCost = 0;
     state.timeLeft = ROUND_SECONDS;
+    state.questionType = 'titel';
 
     if (el.roundTotal) el.roundTotal.textContent = String(state.total);
     if (el.scoreNow) el.scoreNow.textContent = '0';
@@ -972,10 +1217,11 @@
     const correct = state.correctCount;
     const pct = total ? Math.round((correct / total) * 100) : 0;
     const pack = PACKS[state.packKey] || { label: 'Raai die Lied' };
+    const modeLabel = (MODE_DEFS[state.mode] && MODE_DEFS[state.mode].label) || 'Titel';
 
     if (el.resultEyebrow) {
       el.resultEyebrow.innerHTML = '';
-      el.resultEyebrow.append(document.createTextNode(`${pack.label} · ${total} rondtes`));
+      el.resultEyebrow.append(document.createTextNode(`${pack.label} · ${modeLabel} · ${total} rondes`));
     }
     const copy = resultCopy(pct, total);
     if (el.resultEmoji) el.resultEmoji.textContent = copy.emoji;
@@ -1016,8 +1262,8 @@
         li.querySelector('.review__text strong').textContent = song.title;
         const detail = entry.correct
           ? `${song.artist} · ${song.year}`
-          : entry.chosenTitle
-            ? `${song.artist} · jou antwoord: ${entry.chosenTitle}`
+          : entry.chosenLabel
+            ? `${song.artist} · jou antwoord: ${entry.chosenLabel}`
             : `${song.artist} · geen antwoord`;
         li.querySelector('.review__text small').textContent = detail;
         li.querySelector('.review__text small').title = detail;
@@ -1041,10 +1287,11 @@
     const res = state.lastResult;
     if (!res) return;
     const pack = PACKS[state.packKey] || { label: 'Raai die Lied' };
+    const modeLabel = (MODE_DEFS[state.mode] && MODE_DEFS[state.mode].label) || 'Titel';
     const marks = state.history.map((entry) => (entry.correct ? '🟩' : '⬛')).join('');
     const url = `${window.location.href.split('#')[0].split('?')[0]}`;
     const text = [
-      `Raai die Lied — ${pack.label}`,
+      `Raai die Lied — ${pack.label} · ${modeLabel}`,
       marks,
       `${res.score} punte · ${res.correct}/${res.total} reg (${res.pct}%)`,
       `Speel self: ${url}`
@@ -1285,6 +1532,8 @@
   function init() {
     const storedSound = storage.get(STORAGE_SOUND, true);
     state.soundOn = storedSound !== false;
+    const storedMode = storage.get(STORAGE_MODE, 'titel');
+    state.mode = MODE_DEFS[storedMode] ? storedMode : 'titel';
     loadBests();
 
     if (el.timerRing) {
@@ -1302,10 +1551,13 @@
       if (btn) btn.addEventListener('click', toggleSound);
     });
 
-    if (el.hintArtistBtn) el.hintArtistBtn.addEventListener('click', () => useHint('artist'));
-    if (el.hintYearBtn) el.hintYearBtn.addEventListener('click', () => useHint('year'));
+    if (el.hintArtistBtn) el.hintArtistBtn.addEventListener('click', () => useHintSlot(0));
+    if (el.hintYearBtn) el.hintYearBtn.addEventListener('click', () => useHintSlot(1));
     if (el.nextBtn) el.nextBtn.addEventListener('click', goNext);
-    if (el.againBtn) el.againBtn.addEventListener('click', () => startGame(state.packKey));
+    if (el.againBtn) {
+      el.againBtn.title = 'Skommel en speel weer';
+      el.againBtn.addEventListener('click', () => startGame(state.packKey));
+    }
     if (el.changePackBtn) el.changePackBtn.addEventListener('click', goHome);
     if (el.shareBtn) el.shareBtn.addEventListener('click', shareResult);
 
