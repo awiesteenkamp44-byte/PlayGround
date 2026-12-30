@@ -1,0 +1,484 @@
+<!doctype html>
+<html lang="af">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F5EEE0">
+  <meta name="description" content="Raai die Lied is ’n gratis Afrikaanse musiekraaispeletjie met nuwe en ou Afrikaanse treffers plus country. Luister na ’n stukkie, raai die lied en wen die kroon.">
+  <title>Raai die Lied — Afrikaanse musiekraaispeletjie</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="assets/fonts/bricolage-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/instrument-serif-italic.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles.css">
+  <script src="data.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body data-screen="home">
+  <a class="skip-link" href="#main">Slaan oor na die speletjie</a>
+
+  <div class="page-noise" aria-hidden="true"></div>
+
+  <header class="site-header">
+    <a class="brand" href="#" id="brandLink" aria-label="Raai die Lied — gaan na die tuisblad">
+      <span class="brand__mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" role="presentation">
+          <circle cx="20" cy="20" r="19" fill="#1D2420"/>
+          <circle cx="20" cy="20" r="14.5" fill="none" stroke="#F7EFE1" stroke-opacity=".2" stroke-width="1.4"/>
+          <circle cx="20" cy="20" r="10.5" fill="none" stroke="#F7EFE1" stroke-opacity=".18" stroke-width="1.2"/>
+          <circle cx="20" cy="20" r="6.4" fill="#F0B542"/>
+          <circle cx="20" cy="20" r="1.7" fill="#1D2420"/>
+          <path d="M30.5 11.5A14.5 14.5 0 0 1 33.5 23" fill="none" stroke="#F7EFE1" stroke-width="2" stroke-linecap="round" opacity=".55"/>
+        </svg>
+      </span>
+      <span class="brand__text">
+        <span class="brand__name">Raai die Lied</span>
+        <span class="brand__sub">Musiekraaispeletjie</span>
+      </span>
+    </a>
+    <div class="header-actions">
+      <button class="ghost-btn" id="howBtn" type="button" aria-haspopup="dialog">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.4 9.3a2.8 2.8 0 1 1 4.2 2.4c-1 .6-1.6 1.1-1.6 2.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="17" r="1.1" fill="currentColor"/></svg>
+        <span class="how-label">Hoe dit werk</span>
+      </button>
+      <button class="ghost-btn sound-toggle" id="soundBtn" type="button" aria-pressed="true" aria-label="Klank aan- of afskakel">
+        <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6l4.6 3.7V5.8L7.6 9.5H4z" fill="currentColor"/><path d="M15.2 9a4.6 4.6 0 0 1 0 6M17.8 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6l4.6 3.7V5.8L7.6 9.5H4z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        <span class="sound-label" id="soundLabel">Klank aan</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="app" id="main">
+
+    <!-- ══════════════════════════ TUIS ══════════════════════════ -->
+    <section class="screen screen--home" id="homeScreen" aria-labelledby="homeTitle">
+      <div class="hero">
+        <div class="hero__copy">
+          <p class="eyebrow">
+            <span class="eyebrow__dots" aria-hidden="true"><i></i><i></i><i></i></span>
+            Afrikaans <span aria-hidden="true">·</span> Nuut &amp; Oud <span aria-hidden="true">·</span> Country
+          </p>
+
+          <h1 class="hero__title" id="homeTitle">
+            <span class="hero__line">Raai die</span>
+            <span class="hero__line hero__line--script">
+              <span class="script">Lied</span>
+              <svg class="scribble" viewBox="0 0 290 30" preserveAspectRatio="none" aria-hidden="true">
+                <path d="M5 17C55 4 119 23 174 12c40-8 73-4 110 4" fill="none" stroke="currentColor" stroke-width="7" stroke-linecap="round"/>
+                <path d="M24 26c62-7 128 2 220-4" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" opacity=".55"/>
+              </svg>
+              <span class="hero__spark" aria-hidden="true">✦</span>
+            </span>
+          </h1>
+
+          <p class="hero__lede">
+            Veertien sekondes. Vier keuses. Een kans om te wys hoe goed jy jou musiek ken — van <strong>Anton Goosen</strong> tot <strong>Spoegwolf</strong>, en van die <strong>Karoo</strong> tot <strong>Nashville</strong>.
+          </p>
+
+          <div class="hero__stats" aria-label="Feite oor die speletjie">
+            <div class="stat">
+              <strong data-total-songs>58</strong>
+              <span>treffers in die bank</span>
+            </div>
+            <div class="stat">
+              <strong>3</strong>
+              <span>eras om te verken</span>
+            </div>
+            <div class="stat">
+              <strong>8</strong>
+              <span>rondtes per speletjie</span>
+            </div>
+          </div>
+
+          <div class="cover-collage" aria-hidden="true">
+            <div class="collage__disc"><span></span></div>
+            <figure class="cover cover--old"><img src="assets/covers/blommetjie-gedenk-aan-my.jpg" alt="" width="600" height="600"></figure>
+            <figure class="cover cover--country"><img src="assets/covers/jolene.jpg" alt="" width="600" height="600"></figure>
+            <figure class="cover cover--front"><img src="assets/covers/tien-jaar.jpg" alt="" width="600" height="600"></figure>
+            <span class="collage__badge"><strong data-total-songs>58</strong><small>treffers</small></span>
+            <span class="collage__note">♪ speel · raai · wen</span>
+          </div>
+        </div>
+
+        <aside class="selector-card" aria-label="Kies jou pakket">
+          <div class="selector-card__head">
+            <div>
+              <p class="kicker">Kies jou pakket</p>
+              <h2>Waarvoor lus is jou oor?</h2>
+            </div>
+            <div class="round-stamp" aria-hidden="true">
+              <strong>8</strong>
+              <span>rondtes</span>
+            </div>
+          </div>
+
+          <div class="pack-grid" role="radiogroup" aria-label="Pakketkeuses">
+            <button class="pack pack--volle is-selected" type="button" role="radio" aria-checked="true" data-pack="volle">
+              <span class="pack__icon pack__icon--volle" aria-hidden="true">
+                <i></i><i></i><i></i>
+              </span>
+              <span class="pack__body">
+                <span class="pack__name">Volle Trefferlys</span>
+                <span class="pack__meta">Alles gemeng <span aria-hidden="true">·</span> <span data-count-for="volle">58</span> liedjies</span>
+              </span>
+              <span class="pack__best" data-best="volle" hidden></span>
+              <span class="pack__check" aria-hidden="true">
+                <svg viewBox="0 0 16 16"><path d="m3.2 8.4 3.1 3.1 6.5-6.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+            </button>
+
+            <div class="era-grid">
+              <button class="pack pack--era pack--nuut" type="button" role="radio" aria-checked="false" data-pack="nuut">
+                <span class="pack__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 2.2c.4 4.7 2.1 7.3 7.2 7.8-5.1.5-6.8 3.1-7.2 7.8-.4-4.7-2.1-7.3-7.2-7.8 5.1-.5 6.8-3.1 7.2-7.8Z" fill="currentColor"/><path d="M18.6 15.2c.2 2.3 1 3.6 3.4 3.9-2.4.3-3.2 1.6-3.4 3.9-.2-2.3-1-3.6-3.4-3.9 2.4-.3 3.2-1.6 3.4-3.9Z" fill="currentColor" opacity=".7"/></svg>
+                </span>
+                <span class="pack__check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="m3.2 8.4 3.1 3.1 6.5-6.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="pack__name">Nuwe Afrikaans</span>
+                <span class="pack__range">2015–2026</span>
+                <span class="pack__foot">
+                  <span class="pack__count"><span data-count-for="nuut">18</span> liedjies</span>
+                  <span class="pack__best" data-best="nuut" hidden></span>
+                </span>
+              </button>
+
+              <button class="pack pack--era pack--oud" type="button" role="radio" aria-checked="false" data-pack="oud">
+                <span class="pack__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.9"/><circle cx="12" cy="12" r="5.7" fill="none" stroke="currentColor" stroke-width="1.3" opacity=".55"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2.8v3.2M21.2 12h-3.2M12 21.2V18M2.8 12h3.2" stroke="currentColor" stroke-width="1.4" opacity=".45"/></svg>
+                </span>
+                <span class="pack__check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="m3.2 8.4 3.1 3.1 6.5-6.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="pack__name">Goue Oue</span>
+                <span class="pack__range">1966–2004</span>
+                <span class="pack__foot">
+                  <span class="pack__count"><span data-count-for="oud">19</span> liedjies</span>
+                  <span class="pack__best" data-best="oud" hidden></span>
+                </span>
+              </button>
+
+              <button class="pack pack--era pack--country" type="button" role="radio" aria-checked="false" data-pack="country">
+                <span class="pack__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="M12 3.7c-2.3 0-3.8 2.5-4.2 6.4-3.2.5-5.8 2-5.8 4.6 0 2.9 4.5 5 10 5s10-2.1 10-5c0-2.6-2.6-4.1-5.8-4.6-.4-3.9-1.9-6.4-4.2-6.4Z" fill="currentColor"/><path d="M7 14.2c1.3 1 3.1 1.5 5 1.5s3.7-.5 5-1.5" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/></svg>
+                </span>
+                <span class="pack__check" aria-hidden="true">
+                  <svg viewBox="0 0 16 16"><path d="m3.2 8.4 3.1 3.1 6.5-6.9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </span>
+                <span class="pack__name">Country</span>
+                <span class="pack__range">1961–2024</span>
+                <span class="pack__foot">
+                  <span class="pack__count"><span data-count-for="country">21</span> liedjies</span>
+                  <span class="pack__best" data-best="country" hidden></span>
+                </span>
+              </button>
+            </div>
+          </div>
+
+          <div class="selection-note">
+            <span class="selection-note__label">Gekies</span>
+            <p id="selectionBlurb">Nuut, oud en country deurmekaar — die volle musiekreis.</p>
+          </div>
+
+          <button class="btn btn--start" id="startBtn" type="button">
+            <span class="btn__play" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l9.3-6.4c.6-.4.6-1.3 0-1.7L10.1 4.7c-.7-.4-1.6.1-1.6.9Z" fill="currentColor"/></svg>
+            </span>
+            <span class="btn__label">
+              <strong>Begin die musiek</strong>
+              <small>8 rondtes <span aria-hidden="true">·</span> ongeveer 3 minute</small>
+            </span>
+            <span class="btn__arrow" aria-hidden="true">→</span>
+          </button>
+
+          <p class="selector-card__foot"><span class="pulse-dot" aria-hidden="true"></span> Geen aanmelding <span aria-hidden="true">·</span> Werk op foon en rekenaar</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ══════════════════════════ SPEletjie ══════════════════════════ -->
+    <section class="screen screen--game" id="gameScreen" data-pack="volle" aria-label="Speletjie" hidden>
+      <div class="game-bar">
+        <div class="game-bar__left">
+          <button class="pill-btn" id="quitBtn" type="button" aria-label="Verlaat die speletjie">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            <span class="quit-label">Verlaat</span>
+          </button>
+        </div>
+
+        <div class="round-meta">
+          <span class="round-kicker">Ronde <strong id="roundNow">1</strong> <span aria-hidden="true">/</span> <span id="roundTotal">8</span></span>
+          <div class="round-dots" id="roundDots" aria-hidden="true"></div>
+        </div>
+
+        <div class="game-bar__right">
+          <div class="score-pill" aria-label="Huidige telling">
+            <span>Telling</span>
+            <strong id="scoreNow">0</strong>
+          </div>
+          <button class="icon-btn sound-toggle" id="soundBtnGame" type="button" aria-pressed="true" aria-label="Klank aan- of afskakel">
+            <svg class="icon-sound-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6l4.6 3.7V5.8L7.6 9.5H4z" fill="currentColor"/><path d="M15.2 9a4.6 4.6 0 0 1 0 6M17.8 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <svg class="icon-sound-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6l4.6 3.7V5.8L7.6 9.5H4z" fill="currentColor"/><path d="m16 9.5 5 5m0-5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <div class="game-grid">
+        <section class="player-card" id="playerCard" aria-label="Musiekspeler">
+          <div class="player-card__top">
+            <span class="pack-tag" id="packTag">Volle Trefferlys</span>
+            <span class="clip-length">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><ellipse cx="6.6" cy="18" rx="2.8" ry="2.2" fill="currentColor"/><ellipse cx="16.6" cy="16" rx="2.8" ry="2.2" fill="currentColor"/></svg>
+              14 sekondes
+            </span>
+          </div>
+
+          <div class="turntable" id="turntable" aria-hidden="true">
+            <span class="music-note music-note--1">♪</span>
+            <span class="music-note music-note--2">♫</span>
+            <span class="music-note music-note--3">♪</span>
+            <div class="vinyl-pos">
+              <div class="vinyl" id="vinyl">
+                <span class="vinyl__shine"></span>
+                <div class="vinyl__label">
+                  <span class="vinyl__label-top">Raai die Lied</span>
+                  <span class="vinyl__q">?</span>
+                  <span class="vinyl__label-bottom">33⅓ · stereo</span>
+                </div>
+              </div>
+            </div>
+            <svg class="tonearm" viewBox="0 0 360 335" role="presentation">
+              <g class="tonearm__base">
+                <circle cx="336" cy="93" r="17" fill="#EFE5D3" stroke="#1D2420" stroke-width="2.6"/>
+                <circle cx="336" cy="93" r="6.5" fill="#1D2420"/>
+              </g>
+              <g class="tonearm__arm" id="tonearmArm">
+                <line x1="322" y1="93" x2="190" y2="93" stroke="#1D2420" stroke-width="9" stroke-linecap="round"/>
+                <line x1="322" y1="93" x2="190" y2="93" stroke="#F7EFE1" stroke-width="4.6" stroke-linecap="round"/>
+                <circle cx="322" cy="93" r="10.5" fill="#F0B542" stroke="#1D2420" stroke-width="2.5"/>
+                <rect x="174" y="83" width="31" height="20" rx="5.5" fill="#F7EFE1" stroke="#1D2420" stroke-width="2.5"/>
+                <rect x="181" y="102" width="9" height="12" rx="2.5" fill="#D6532F" stroke="#1D2420" stroke-width="2"/>
+              </g>
+            </svg>
+          </div>
+
+          <div class="player">
+            <button class="player__play" id="playBtn" type="button" aria-label="Speel die musiekstukkie">
+              <svg class="play-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.6v12.8c0 .8.9 1.3 1.6.9l9.3-6.4c.6-.4.6-1.3 0-1.7L10.1 4.7c-.7-.4-1.6.1-1.6.9Z" fill="currentColor"/></svg>
+              <svg class="pause-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/><rect x="13.3" y="5" width="4.2" height="14" rx="1.2" fill="currentColor"/></svg>
+            </button>
+            <div class="player__main">
+              <div class="waveform" id="waveform" role="slider" tabindex="0" aria-label="Soekposisie in die musiekstukkie" aria-valuemin="0" aria-valuemax="14" aria-valuenow="0">
+                <div class="waveform__bars" id="waveBars" aria-hidden="true"></div>
+                <div class="waveform__bars waveform__bars--played" id="waveBarsPlayed" aria-hidden="true"></div>
+              </div>
+              <div class="player__meta">
+                <span class="player__status" id="audioStatus">Druk op speel om te luister</span>
+                <span class="player__time" id="audioTime">0:00 / 0:14</span>
+              </div>
+            </div>
+          </div>
+          <p class="player-card__foot">Klik op die golfvorm om te spring <span aria-hidden="true">·</span> Herbeluister so dikwels jy wil</p>
+        </section>
+
+        <section class="quiz-card" id="quizCard" aria-label="Vraag en antwoorde">
+          <div class="quiz-view" id="questionView">
+            <div class="quiz-head">
+              <div>
+                <span class="quiz-kicker" id="quizKicker">Raai die liedjie</span>
+                <h2 id="quizTitle" tabindex="-1">Watter liedjie hoor jy?</h2>
+              </div>
+              <div class="timer" id="timerBox" role="timer" aria-label="Tyd oor">
+                <svg viewBox="0 0 72 72" aria-hidden="true">
+                  <circle cx="36" cy="36" r="30" fill="none" stroke="currentColor" stroke-width="5" opacity=".12"/>
+                  <circle class="timer__ring" id="timerRing" cx="36" cy="36" r="30" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                </svg>
+                <div class="timer__text"><strong id="timerNum">25</strong><small>sek</small></div>
+              </div>
+            </div>
+
+            <div class="hint-bar">
+              <span class="hint-bar__label">Vassgevang?</span>
+              <button class="hint-chip" id="hintArtistBtn" type="button">Artiest <span>−25</span></button>
+              <button class="hint-chip" id="hintYearBtn" type="button">Jaar <span>−25</span></button>
+            </div>
+
+            <div class="clue-row" id="clueRow" hidden>
+              <div class="clue" id="artistClue" hidden>
+                <small>Artiest</small>
+                <strong id="artistClueText"></strong>
+              </div>
+              <div class="clue" id="yearClue" hidden>
+                <small>Jaar</small>
+                <strong id="yearClueText"></strong>
+              </div>
+            </div>
+
+            <div class="answers" id="answers" role="group" aria-label="Kies die liedjie"></div>
+
+            <div class="quiz-foot">
+              <span class="streak-indicator" id="streakBadge" hidden><span aria-hidden="true">🔥</span> <span id="streakCount">2</span> op ’n ry</span>
+              <span class="quiz-tip" id="quizTip">Kies een van die vier titels.</span>
+            </div>
+          </div>
+
+          <div class="reveal" id="revealView" hidden>
+            <div class="reveal__top">
+              <span class="result-seal" id="resultSeal">Reg!</span>
+              <span class="reveal__points" id="revealPoints">+164</span>
+            </div>
+            <div class="reveal__song">
+              <img class="reveal__cover" id="revealCover" src="" alt="" width="136" height="136">
+              <div class="reveal__songtext">
+                <span class="reveal__label" id="revealLabel">Die regte antwoord</span>
+                <h2 id="revealTitle"></h2>
+                <p id="revealArtist"></p>
+              </div>
+            </div>
+            <p class="reveal__fact" id="revealFact"></p>
+            <div class="reveal__breakdown" id="revealBreakdown"></div>
+            <div class="reveal__actions">
+              <button class="btn btn--next" id="nextBtn" type="button">
+                <span id="nextLabel">Volgende liedjie</span>
+                <span aria-hidden="true">→</span>
+              </button>
+              <a class="source-link" id="sourceLink" href="#" target="_blank" rel="noopener noreferrer">Beluister die volle lied op Apple Music <span aria-hidden="true">↗</span></a>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <p class="keyboard-hint">
+        <span><kbd>1</kbd>–<kbd>4</kbd> kies antwoord</span>
+        <span><kbd>Spasie</kbd> speel / wag</span>
+        <span><kbd>Enter</kbd> volgende</span>
+      </p>
+    </section>
+
+    <!-- ══════════════════════════ UITSLAAG ══════════════════════════ -->
+    <section class="screen screen--result" id="resultScreen" aria-labelledby="resultTitle" hidden>
+      <div class="result-top">
+        <span class="brand brand--static" aria-hidden="true">
+          <span class="brand__mark">
+            <svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="19" fill="#1D2420"/><circle cx="20" cy="20" r="14.5" fill="none" stroke="#F7EFE1" stroke-opacity=".2" stroke-width="1.4"/><circle cx="20" cy="20" r="6.4" fill="#F0B542"/><circle cx="20" cy="20" r="1.7" fill="#1D2420"/></svg>
+          </span>
+          <span class="brand__text"><span class="brand__name">Raai die Lied</span></span>
+        </span>
+        <span class="result-top__badge">Uitslag</span>
+      </div>
+
+      <div class="result-card">
+        <div class="result-main">
+          <p class="eyebrow eyebrow--result" id="resultEyebrow">Volle Trefferlys <span aria-hidden="true">·</span> 8 rondtes</p>
+          <div class="result-heading">
+            <span class="result-emoji" id="resultEmoji" aria-hidden="true">🏆</span>
+            <h2 id="resultTitle" tabindex="-1">Kampioen van die tafel!</h2>
+          </div>
+          <p class="result-sub" id="resultSub"></p>
+
+          <div class="result-score">
+            <div>
+              <small>Jou telling</small>
+              <strong id="finalScore">0</strong>
+            </div>
+            <span class="record-badge" id="newRecord" hidden>★ Nuwe rekord!</span>
+          </div>
+
+          <div class="result-stats">
+            <div class="result-stat"><strong id="statCorrect">0/8</strong><span>reg gerai</span></div>
+            <div class="result-stat"><strong id="statAccuracy">0%</strong><span>akkuraatheid</span></div>
+            <div class="result-stat"><strong id="statStreak">0</strong><span>beste reeks</span></div>
+            <div class="result-stat"><strong id="statBest">—</strong><span>pakketrekord</span></div>
+          </div>
+
+          <div class="result-actions">
+            <button class="btn btn--primary" id="againBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.3 8.7A8.2 8.2 0 1 0 20.2 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M19.6 4.6v4.5h-4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              Speel weer
+            </button>
+            <button class="btn btn--ghost" id="changePackBtn" type="button">Kies ander pakket</button>
+            <button class="btn btn--ghost" id="shareBtn" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="18" cy="5.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="6" cy="12" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="18.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m8.2 10.8 7.6-4.1M8.2 13.2l7.6 4.1" stroke="currentColor" stroke-width="1.8"/></svg>
+              Deel telling
+            </button>
+          </div>
+        </div>
+
+        <aside class="result-review" aria-label="Jou ronde-oorsig">
+          <div class="review-head">
+            <h3>Jou ronde-oorsig</h3>
+            <span id="reviewMeta">8 liedjies</span>
+          </div>
+          <ol class="review-list" id="reviewList"></ol>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Gemaak vir die liefde van Afrikaanse musiek.</p>
+    <p>Voorskoue via Apple Music <span aria-hidden="true">·</span> <button class="text-link" id="aboutBtn" type="button">Oor die musiek</button></p>
+  </footer>
+
+  <!-- ══════════════════════════ MODALE ══════════════════════════ -->
+  <dialog class="modal" id="howDialog" aria-labelledby="howTitle">
+    <div class="modal__card">
+      <button class="modal__close" type="button" data-close-dialog aria-label="Maak toe">×</button>
+      <p class="kicker">So werk dit</p>
+      <h2 id="howTitle">Vier stappe na die kroon</h2>
+      <ol class="how-list">
+        <li>
+          <span class="how-num">1</span>
+          <div><h3>Kies jou pakket</h3><p>Nuwe Afrikaans, Goue Oue, Country — of die Volle Trefferlys met alles gemeng.</p></div>
+        </li>
+        <li>
+          <span class="how-num">2</span>
+          <div><h3>Luister</h3><p>Elke ronde kry jy ’n stukkie van 14 sekondes. Herbeluister so dikwels jy wil, of spring in die golfvorm rond.</p></div>
+        </li>
+        <li>
+          <span class="how-num">3</span>
+          <div><h3>Raai</h3><p>Kies een van vier liedtitels voor die 25 sekondes om is. Hoe vinniger jy kies, hoe groter die punt. Opeenvolgende regte antwoorde gee +15 ekstra per liedjie (tot +75).</p></div>
+        </li>
+        <li>
+          <span class="how-num">4</span>
+          <div><h3>Vra ’n leidraad</h3><p>Vassgevang? Onthul die artiest of die jaar. Dit kos 25 punte per leidraad. Daar is 8 rondtes per speletjie.</p></div>
+        </li>
+      </ol>
+      <button class="btn btn--primary modal__cta" type="button" data-close-dialog>Kom ons raai!</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="aboutDialog" aria-labelledby="aboutTitle">
+    <div class="modal__card">
+      <button class="modal__close" type="button" data-close-dialog aria-label="Maak toe">×</button>
+      <p class="kicker">Oor die musiek</p>
+      <h2 id="aboutTitle">Goeie musiek, eerlik geleen</h2>
+      <div class="about-copy">
+        <p>Raai die Lied is ’n gratis musiekraaispeletjie wat die Afrikaanse liedjieskat vier — van die goue ou dae tot vandag se nuwe klanke en country vanaf Nashville tot Pretoria.</p>
+        <p>Die 14-sekonde musiekstukkies en hoesontwerpe kom uit die openbare voorskoue van die iTunes Search API (Suid-Afrika). Volle liedjies word nie op hierdie werf gehuisves nie; elke onthulling skakel na Apple Music vir die volledige opname.</p>
+        <p>Alle regte op die musiek en hoesontwerpe behoort aan die onderskeie kunstenaars en plate-etikette. Die speletjie is slegs vir vermaak en is nie met Apple Music of enige kunstenaar geaffilieer nie.</p>
+        <p>Die vrae en punte is op die toestel se blaaier gebou. Geen aanmelding, geen adverteerders, geen opsporing.</p>
+      </div>
+      <button class="btn btn--primary modal__cta" type="button" data-close-dialog>Lekker, verstaan!</button>
+    </div>
+  </dialog>
+
+  <dialog class="modal modal--small" id="quitDialog" aria-labelledby="quitTitle">
+    <div class="modal__card">
+      <button class="modal__close" type="button" data-close-dialog aria-label="Maak toe">×</button>
+      <p class="kicker">Wag ’n bietjie</p>
+      <h2 id="quitTitle">Wil jy regtig die speletjie verlaat?</h2>
+      <p class="modal__text">Jou telling en vordering vir hierdie ronde gaan verlore.</p>
+      <div class="modal__actions">
+        <button class="btn btn--ghost" id="stayBtn" type="button">Speel voort</button>
+        <button class="btn btn--danger" id="leaveBtn" type="button">Verlaat speletjie</button>
+      </div>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <canvas class="confetti" id="confetti" aria-hidden="true"></canvas>
+  <p class="sr-only" id="srStatus" aria-live="polite"></p>
+  <audio id="audioEl" preload="auto"></audio>
+</body>
+</html>
