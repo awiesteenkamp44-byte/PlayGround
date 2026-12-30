@@ -13,7 +13,7 @@
  * ffmpeg word uit FFMPEG_PATH of die plaaslike ffmpeg-static-pakket gehaal.
  */
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -21,6 +21,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const AUDIO_DIR = join(ROOT, 'assets', 'audio')
 const COVER_DIR = join(ROOT, 'assets', 'covers')
 const META_FILE = join(ROOT, 'tools', 'music-meta.json')
+const DISCOVERED_FILE = join(ROOT, 'tools', 'discovered-songs.json')
 const DATA_FILE = join(ROOT, 'data.js')
 const REFRESH = process.argv.includes('--refresh')
 const CLIP_SECONDS = 14
@@ -310,8 +311,8 @@ async function main() {
     console.log(`⇣ (${done}/${pending.length}) ${song.id}`)
   })
 
-  // Finale data vir die speletjie
-  const songs = SONGS.map(song => {
+  // Finale data vir die speletjie: gekureerde liedjies (plaaslik) + ontdekte liedjies (iTunes-voorskoue op afstand)
+  const curatedSongs = SONGS.map(song => {
     const entry = meta[song.id]
     return {
       id: song.id,
@@ -323,24 +324,52 @@ async function main() {
       audio: `assets/audio/${song.id}.mp3`,
       cover: `assets/covers/${song.id}.jpg`,
       source: entry.itunes.trackViewUrl,
-      sourceLabel: `${entry.itunes.collectionName} (${String(entry.itunes.releaseDate).slice(0, 4)})`,
     }
   })
+
+  const seenIds = new Set(curatedSongs.map(song => song.id))
+  const discovered = existsSync(DISCOVERED_FILE) ? JSON.parse(readFileSync(DISCOVERED_FILE, 'utf8')) : []
+  const remoteSongs = []
+  for (const item of Array.isArray(discovered) ? discovered : []) {
+    if (!item || !item.id || seenIds.has(item.id)) continue
+    if (!/^https:\/\//.test(item.previewUrl || '') || !/^https:\/\//.test(item.artworkUrl || '')) continue
+    if (!item.title || !item.artist || !Number.isFinite(Number(item.year))) continue
+    const cat = ['nuut', 'oud', 'country'].includes(item.cat) ? item.cat : 'country'
+    const year = Number(item.year)
+    seenIds.add(item.id)
+    remoteSongs.push({
+      id: item.id,
+      cat,
+      title: String(item.title).trim(),
+      artist: String(item.artist).trim(),
+      year,
+      audio: item.previewUrl,
+      cover: item.artworkUrl,
+      trackId: item.trackId,
+    })
+  }
+  const songs = [...curatedSongs, ...remoteSongs]
   const packs = {
-    nuut: { ...CATEGORIES.nuut, songs: songs.filter(s => s.cat === 'nuut').map(s => s.id) },
-    oud: { ...CATEGORIES.oud, songs: songs.filter(s => s.cat === 'oud').map(s => s.id) },
-    country: { ...CATEGORIES.country, songs: songs.filter(s => s.cat === 'country').map(s => s.id) },
+    nuut: { ...CATEGORIES.nuut },
+    oud: { ...CATEGORIES.oud },
+    country: { ...CATEGORIES.country },
     volle: {
       label: 'Volle Trefferlys',
       short: 'Volle reeks',
       range: 'Alles gemeng',
       blurb: 'Nuut, oud en country deurmekaar — die volle musiekreis.',
-      songs: songs.map(s => s.id),
     },
   }
-  const output = `/* Automaties gegenereer deur tools/fetch-music.mjs — moenie met die hand wysig nie. */\nwindow.MUSIC_DATA = ${JSON.stringify({ songs, packs }, null, 2)};\n`
+  // Kompakte formaat: een ry per liedjie, sodat 30 000+ liedjies vinnig laai.
+  const fields = ['id', 'cat', 'title', 'artist', 'year', 'fact', 'audio', 'cover', 'source', 'trackId']
+  const compactSongs = songs.map(song => fields.map(field => (song[field] === undefined ? null : song[field])))
+  const payload = JSON.stringify({ format: 'compact-v1', fields, songs: compactSongs, packs })
+    .replace(/</g, '\\u003c')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')
+  const output = `/* Automaties gegenereer deur tools/fetch-music.mjs — moenie met die hand wysig nie. */\nwindow.MUSIC_DATA = ${payload};\n`
   writeFileSync(DATA_FILE, output)
-  console.log(`\nKlaar: ${songs.length} liedjies → ${DATA_FILE}`)
+  console.log(`\nKlaar: ${songs.length} liedjies (${curatedSongs.length} plaaslik + ${remoteSongs.length} ontdek) → ${DATA_FILE}`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
