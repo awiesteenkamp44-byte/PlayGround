@@ -17,7 +17,7 @@
     : (DATA.songs || []);
   const PACKS = DATA.packs || {};
   const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
-  const ROUNDS = 8;
+  const ROUNDS = 10;
   const ROUND_SECONDS = 25;
   const CLIP_SECONDS = 14;
   const BASE_POINTS = 100;
@@ -754,10 +754,12 @@
   }
 
   function buildOptions(song, type) {
+    const pool = packSongs(state.packKey);
+    const optionPool = pool.length >= 4 ? pool : SONGS;
     if (type === 'jaar') {
       const correctYear = Number(song.year);
       const candidates = shuffle(Array.from(new Set(
-        SONGS
+        optionPool
           .map((candidate) => Number(candidate.year))
           .filter((year) => Number.isFinite(year) && year !== correctYear)
       )));
@@ -779,14 +781,14 @@
     }
 
     const usedValues = new Set([normalize(answerValue(song, type))]);
-    const pool = shuffle(SONGS.filter((candidate) => {
+    const distractorsPool = shuffle(optionPool.filter((candidate) => {
       if (candidate.id === song.id) return false;
       const key = normalize(answerValue(candidate, type));
       if (!key || usedValues.has(key)) return false;
       usedValues.add(key);
       return true;
     }));
-    const distractors = pool.slice(0, 3);
+    const distractors = distractorsPool.slice(0, 3);
     return shuffle([song, ...distractors]).map((item, i) => ({
       song: item,
       label: String(answerValue(item, type)),
@@ -916,6 +918,7 @@
     el.audioEl.pause();
     el.audioEl.src = song.audio;
     el.audioEl.load();
+    try { el.audioEl.currentTime = 0; } catch (err) { /* ignoreer */ }
     el.audioEl.muted = !state.soundOn;
     if (el.waveform) el.waveform.tabIndex = 0;
 

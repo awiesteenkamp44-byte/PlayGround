@@ -25,9 +25,9 @@ const DISCOVERED_FILE = join(ROOT, 'tools', 'discovered-songs.json')
 const DATA_FILE = join(ROOT, 'data.js')
 const REFRESH = process.argv.includes('--refresh')
 const CLIP_SECONDS = 14
-const SOURCE_START = 1.0
+const SOURCE_START = 0.0
 const FFMPEG = process.env.FFMPEG_PATH
-  || ['/tmp/opencode/ffm/ffm/node_modules/ffmpeg-static/ffmpeg', '/tmp/opencode/ffm/node_modules/ffmpeg-static/ffmpeg']
+  || ['/tmp/opencode/ff/node_modules/ffmpeg-static/ffmpeg', '/tmp/opencode/ffm/ffm/node_modules/ffmpeg-static/ffmpeg', '/tmp/opencode/ffm/node_modules/ffmpeg-static/ffmpeg']
     .find(path => existsSync(path))
 
 if (!FFMPEG) {
@@ -40,19 +40,19 @@ export const CATEGORIES = {
     label: 'Nuwe Afrikaans',
     short: 'Nuut',
     range: '2015–2026',
-    blurb: 'Die klanke van nou: van Spoegwolf tot Droomsindroom.',
+    blurb: 'Afrikaanse klanke van 2015 tot vandag: van Spoegwolf tot Droomsindroom.',
   },
   oud: {
     label: 'Goue Oue',
     short: 'Oud',
-    range: '1966–2004',
-    blurb: 'Tydlose treffers wat elke Afrikaan kan saamsing.',
+    range: '2000–2014',
+    blurb: 'Afrikaanse treffers uit die 2000’s tot 2014 — net Afrikaans, van begin tot einde.',
   },
   country: {
     label: 'Country',
     short: 'Country',
-    range: '1961–2024',
-    blurb: 'Van Nashville se groot name tot huisgemaakte country.',
+    range: '1970–2026',
+    blurb: 'Country-treffers van 1970 tot vandag: van Nashville se legendes tot nuwe stemme.',
   },
 }
 
@@ -231,6 +231,99 @@ async function mapLimit(items, limit, worker) {
   await Promise.all(runners)
 }
 
+/* ────────────────────────── taal- en jaarfilters ────────────────────────── */
+// Die Afrikaanse pakke bevat net Afrikaans. iTunes se "Afrikaans"-genre is die
+// sterkste sein; liedjies in ander genres word net bygevoeg as hul titel
+// duidelik Afrikaans is en die kunstenaar ook Afrikaanse treffers het.
+const LANG_TOKEN = /[a-zà-öø-ÿ]+(?:'[a-z]+)?/g
+
+const AF_CORE = new Set(`
+ek jy jou julle ons hy sy haar hom hulle u nie geen niks iemand niemand iets alles wat wie hoe waar wanneer hoekom want maar tot nog altyd nooit weer nou hier daar dan toe baie meer min eers klaar saam alleen
+het gehad sal sou kon moes mag mog wil wou doen maak gaan kom bly staan sit lê loop ry vlieg val styg voel dink weet sien hoor kyk praat sê vra gee neem kry bring hou los laat help soek vind verloor wen leef sterf belowe vergeet onthou wag begin eindig dans sing speel huil lag glimlag soen vat druk probeer verstaan vergewe besef glo hoop wens verlang ontmoet verlaat besoek ontdek verken verander herinner
+liefde hart harte siel lewe dood droom drome nag nagte oggend aand aande maan ster sterre hemel aarde oseaan rivier riviere berg berge veld wêreld mense kinders meisie meisies seun seuns vrou vroue vriende vriendin familie huis tuiste paale dorp stad lied liedjie liedjies musiek klank stem woord woorde verhaal storie tyd jare gister vandag reën wind vuur water blom blomme roos rose rooi blou groen geel wit swart goud silwer mooi lelik groot klein hoog laag lank kort sag hard sterk swak kwaad hartseer gelukkig vry jonk oud nuut waar vals reg verkeerd lekker moeg wakker vol leeg oop donker koud warm soet suur bitter
+hierdie daardie dié elke alle paar stuk keer plek manier ding dinge pragtig wonderlik verskriklik vreeslik
+dis dit hierheen daarheen waarheen waarvandaan nêrens êrens iewers oral nergens
+myne joune syne se
+slapende honde hande voete oë oog kop lyf bloed trane
+mis engel been naar waarom probeer kitaar keurspel hoender oom tannie bokke teen
+`.split(/\s+/).filter(Boolean))
+for (const word of ['wêreld', 'reën', 'lê', 'sê', 'dié', 'nêrens', 'êrens', 'knieë']) AF_CORE.add(word.normalize('NFD').replace(/[\u0300-\u036f]/g, ''))
+
+const AF_WEAK = new Set(`
+die van en te by in op uit oor onder tussen voor na met sonder vir as of al so my is was word wees net mens man vrou kind lied son dag nag jaar tyd land hand sand water wind warm blind wild wereld winter lente been god
+`.split(/\s+/).filter(Boolean))
+
+const EN_STRICT = new Set(`
+a an the and of to for with without you your yours yourself me i we our ours us they them their theirs his him her hers she this that these those what who whom whose where when why how are were be been being am have has had do does did will would shall should can could may might must not no don't can't won't isn't aren't wasn't weren't it's i'm i'll i'd you're we're they're you'll we'll
+all every some any just like then than too very good bad beautiful love heart baby tonight forever again away home down out off over under through into from at on about hold feel know think need give take make come go stay wait believe remember forget miss walk run fly fall rise shine cry dance sing play song songs world life time night day sun moon stars sky heaven earth sea river mountain field town city road street story hero angel devil friend friends family house lonely alone lost found free young old new true real sweet strong weak one two three four five six seven eight nine ten never always maybe sorry please thank hello goodbye goodnight morning summer autumn christmas jesus lord hallelujah amen holy praise glory faith hope grace soul music sound voice words years hurt high calling worth firmament something breathing footsteps dark light working lights name call belong lay beside turn back rest tougher mocking bird flower scotland dreams dream used thinking starter tiny move wicked amazed kiss last first better fire burning bridge troubles waters somebody someone everything nothing anywhere somewhere gonna wanna kinda prove wrong because girl boy dear loving each other journey power redemption lose lie moves ballad green state nation mate humble dating government way summertime
+`.split(/\s+/).filter(Boolean))
+// Woorde wat ook in Afrikaans gebruik word (of algemene leenwoorde is) mag
+// nie 'n liedjie op hul eie as Engels merk nie.
+for (const shared of ['winter', 'spring', 'country', 'game', 'baby', 'song', 'songs', 'been', 'god']) {
+  EN_STRICT.delete(shared)
+}
+
+// Unmiskenbaar Engelse titelwoorde vir meerwoordige titels. Afrikaanse titels
+// wat toevallig een leenwoord bevat, bly behoue; twee of meer van hierdie
+// woorde (of 'n herhaalde titel soos "Honey, Honey") is 'n sterk Engelse sein.
+const EN_COMMON = new Set(`
+dirty dancing midnight special next stop happiness honey blue tick chrome clouded hillbilly rock roll cotton fields rivers babylon white rose athens daughter darkness stormy weather kentucky avenue velvet black sad lisa master jack sunday beauty africa chicken fried suspicious minds spanish eyes royal hotel doin it right okay fine shut up pimp ride money shot mic drop chill pill side piece scattered thunder nights satin land sand cheryl marie lucky strike john west someday someway belinda carlisle
+`.split(/\s+/).filter(Boolean))
+
+const FOREIGN = new Set(`
+je suis es sommes êtes sont avons avez ont été faire voir venir partir rester tomber les des une pour dans sur avec sans mon ma mes toi moi tu il elle nous vous ils elles pas jamais toujours aimer amour coeur vie nuit jour ciel terre mer étoile étoiles rêver rêve danser chanter bonjour adieu oui non qui quoi où comment pourquoi
+ik jij hij zij wij jullie mijn jouw zijn hun naar nacht zee mensen kinderen meisje jongen vrienden liedje muziek dansen zingen spelen huilen lachen blijven zitten liggen lopen rijden vliegen voelen denken weten zien horen kijken praten zeggen vragen geven nemen krijgen brengen houden helpen zoeken vinden verliezen winnen sterven vergeten onthouden missen wachten beginnen eindigen altijd veel weinig samen zacht verdrietig vrij nieuw slecht dicht zuur
+el los las por para con sin tus su sus corazón corazon vida noche día dia cielo tierra mar estrella estrellas sueño sueno quiero nunca siempre que una soy eres amo
+você voce não nao coração coracao saudade meu minha pra tudo noite céu ceu terra estrela estrelas sonho quero
+`.split(/\s+/).filter(Boolean))
+
+function languageMarks(text) {
+  const raw = String(text || '')
+  const tokens = raw.toLowerCase().replace(/[’‘`´]/g, "'").match(LANG_TOKEN) || []
+  const af = []
+  const afw = []
+  const en = []
+  const enCommon = []
+  const foreign = []
+  for (const token of tokens) {
+    const plain = token.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    if (EN_COMMON.has(token) || EN_COMMON.has(plain)) enCommon.push(token)
+    if (AF_CORE.has(token) || AF_CORE.has(plain)) af.push(token)
+    else if (AF_WEAK.has(token) || AF_WEAK.has(plain)) afw.push(token)
+    else if (EN_STRICT.has(token) || EN_STRICT.has(plain)) en.push(token)
+    else if (FOREIGN.has(token) || FOREIGN.has(plain)) foreign.push(token)
+  }
+  if (/[ëêôûîï]/i.test(raw)) af.push('diacritic')
+  if (/(tjie|tjies|jie|jies|heid|hede|skap)$/.test(tokens.join(' '))) af.push('dim')
+  return { af: [...new Set(af)], afw: [...new Set(afw)], en: [...new Set(en)], enCommon, foreign: [...new Set(foreign)] }
+}
+
+function isAfrikaansDiscovered(item, afArtistSet) {
+  const genre = String(item.genre || '')
+  const title = languageMarks(item.title)
+  const album = languageMarks(item.album || '')
+  if (genre === 'Afrikaans') {
+    if (title.foreign.length) return false
+    if (title.en.length >= 2) return false
+    if (title.en.length >= 1 && !title.af.length) return false
+    if (title.enCommon.length >= 2) return false
+    if (title.enCommon.length >= 1 && title.en.length >= 1) return false
+    return true
+  }
+  if (!afArtistSet.has(item.artist)) return false
+  if (title.foreign.length || title.en.length) return false
+  if (title.af.length >= 2) return true
+  if (title.af.length === 1 && title.afw.length >= 1) return true
+  if (title.af.length === 1 && album.af.length >= 1) return true
+  return false
+}
+
+function yearAllowed(cat, year) {
+  if (cat === 'country') return year >= 1970
+  if (cat === 'nuut' || cat === 'oud') return year >= 2000
+  return false
+}
+
 async function main() {
   mkdirSync(AUDIO_DIR, { recursive: true })
   mkdirSync(COVER_DIR, { recursive: true })
@@ -312,30 +405,40 @@ async function main() {
   })
 
   // Finale data vir die speletjie: gekureerde liedjies (plaaslik) + ontdekte liedjies (iTunes-voorskoue op afstand)
-  const curatedSongs = SONGS.map(song => {
-    const entry = meta[song.id]
-    return {
-      id: song.id,
-      cat: song.cat,
-      title: song.title,
-      artist: song.artist,
-      year: song.year,
-      fact: song.fact,
-      audio: `assets/audio/${song.id}.mp3`,
-      cover: `assets/covers/${song.id}.jpg`,
-      source: entry.itunes.trackViewUrl,
-    }
-  })
+  const curatedSongs = SONGS
+    .filter(song => yearAllowed(song.cat, song.year))
+    .map(song => {
+      const entry = meta[song.id]
+      return {
+        id: song.id,
+        cat: song.cat,
+        title: song.title,
+        artist: song.artist,
+        year: song.year,
+        fact: song.fact,
+        audio: `assets/audio/${song.id}.mp3`,
+        cover: `assets/covers/${song.id}.jpg`,
+        source: entry.itunes.trackViewUrl,
+      }
+    })
 
   const seenIds = new Set(curatedSongs.map(song => song.id))
   const discovered = existsSync(DISCOVERED_FILE) ? JSON.parse(readFileSync(DISCOVERED_FILE, 'utf8')) : []
+  const discoveredList = Array.isArray(discovered) ? discovered : []
+  const afArtistSet = new Set(
+    discoveredList
+      .filter(item => item && item.cat !== 'country' && item.genre === 'Afrikaans' && item.artist)
+      .map(item => item.artist)
+  )
   const remoteSongs = []
-  for (const item of Array.isArray(discovered) ? discovered : []) {
+  for (const item of discoveredList) {
     if (!item || !item.id || seenIds.has(item.id)) continue
     if (!/^https:\/\//.test(item.previewUrl || '') || !/^https:\/\//.test(item.artworkUrl || '')) continue
     if (!item.title || !item.artist || !Number.isFinite(Number(item.year))) continue
     const cat = ['nuut', 'oud', 'country'].includes(item.cat) ? item.cat : 'country'
     const year = Number(item.year)
+    if (!yearAllowed(cat, year)) continue
+    if (cat !== 'country' && !isAfrikaansDiscovered(item, afArtistSet)) continue
     seenIds.add(item.id)
     remoteSongs.push({
       id: item.id,
@@ -357,7 +460,7 @@ async function main() {
       label: 'Volle Trefferlys',
       short: 'Volle reeks',
       range: 'Alles gemeng',
-      blurb: 'Nuut, oud en country deurmekaar — die volle musiekreis.',
+      blurb: 'Afrikaans 2000–nou en country 1970–nou deurmekaar — die volle musiekreis.',
     },
   }
   // Kompakte formaat: een ry per liedjie, sodat 30 000+ liedjies vinnig laai.
