@@ -160,6 +160,17 @@ a {
   outline-offset: 3px;
 }
 
+.yt-audio-host {
+  position: fixed;
+  left: -10000px;
+  top: 0;
+  width: 200px;
+  height: 200px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+}
+
 .sr-only {
   position: absolute !important;
   width: 1px;
