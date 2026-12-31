@@ -19,14 +19,14 @@
 
 ## Raai die Lied — Afrikaanse musiekraaispeletjie
 
-’n Gratis, blaaiergebaseerde raaispeletjie waarin jy 14 sekondes van ’n liedjie hoor en een van vier antwoorde moet kies. Die bank het 23 883 treffers in drie pakkette, plus ’n gemengde volle reeks:
+’n Gratis, blaaiergebaseerde raaispeletjie waarin jy 14 sekondes van ’n liedjie hoor en een van vier antwoorde moet kies. Die bank het 24 374 treffers in drie pakkette, plus ’n gemengde volle reeks:
 
-- **Nuwe Afrikaans** (2015–2026) — 2 791 liedjies
-- **Goue Oue** (2000–2014) — 2 096 liedjies
+- **Nuwe Afrikaans** (2000–2026) — 4 887 liedjies
+- **Goue Oue** (1965–1999) — 491 liedjies
 - **Country** (1970–2026) — 18 996 liedjies
-- **Volle Trefferlys** — al 23 883 deurmekaar
+- **Volle Trefferlys** — al 24 374 deurmekaar
 
-Die twee Afrikaanse pakke bevat net Afrikaanse musiek uit 2000 tot vandag; Country dek 1970 tot vandag.
+Nuwe Afrikaans en Goue Oue bevat net Afrikaanse musiek: eersgenoemde dek 2000 tot vandag, laasgenoemde die goue oues van voor 2000. Country dek 1970 tot vandag.
 
 Kies ook een van vier spelmodi: **Titel**, **Kunstenaar**, **Jaar** of **Gemeng**, waar die vraagtipe elke ronde wissel.
 
@@ -51,6 +51,6 @@ Maak dan `http://localhost:8000` oop. Speletjievoortgang en beste tellings word 
 
 ### Musiek en hoesontwerpe
 
-Die 58 gekureerde liedjies se 14-sekonde MP3-stukkies en hoesontwerpe word plaaslik in `assets/audio` en `assets/covers` gehuisves; 39 daarvan val binne die pakket-jaartrekke en is deel van die katalogus. Die uitgebreide katalogus van tienduisende liedjies gebruik die openbare iTunes-voorskoue en hoesontwerpe (Suid-Afrika) direk vanaf Apple se bedieners; elke voorskou begin by 0:00 en die speletjie kap elke stukkie by 14 sekondes af. Volle liedjies word nie op die werf gehuisves nie; elke onthulling skakel na Apple Music. Alle regte op die musiek en kuns behoort aan die onderskeie kunstenaars en etikette.
+Die 58 gekureerde liedjies se 14-sekonde MP3-stukkies en hoesontwerpe word plaaslik in `assets/audio` en `assets/covers` gehuisves; 56 daarvan val binne die pakket-jaartrekke en is deel van die katalogus. Die uitgebreide katalogus van tienduisende liedjies gebruik die openbare iTunes-voorskoue en hoesontwerpe (Suid-Afrika) direk vanaf Apple se bedieners; elke voorskou begin by 0:00 en die speletjie kap elke stukkie by 14 sekondes af. Volle liedjies word nie op die werf gehuisves nie; elke onthulling skakel na Apple Music. Alle regte op die musiek en kuns behoort aan die onderskeie kunstenaars en etikette.
 
 Metedata en media is gegenereer met `tools/discover-music.mjs` (katalogusontdekking) en `tools/fetch-music.mjs` (bou van `data.js`; sien `tools/music-meta.json` en `tools/discovered-songs.json`).

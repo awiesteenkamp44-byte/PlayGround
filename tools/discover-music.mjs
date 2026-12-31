@@ -292,7 +292,7 @@ function buildCandidates(artist, results, { group, explicit }) {
   }
 
   return picked.map(row => ({
-    cat: group === 'af' ? (row.year >= 2015 ? 'nuut' : 'oud') : 'country',
+    cat: group === 'af' ? (row.year >= 2000 ? 'nuut' : 'oud') : 'country',
     title: row.title,
     artist: row.artistName,
     year: row.year,

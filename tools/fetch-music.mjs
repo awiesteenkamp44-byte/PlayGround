@@ -39,14 +39,14 @@ export const CATEGORIES = {
   nuut: {
     label: 'Nuwe Afrikaans',
     short: 'Nuut',
-    range: '2015–2026',
-    blurb: 'Afrikaanse klanke van 2015 tot vandag: van Spoegwolf tot Droomsindroom.',
+    range: '2000–2026',
+    blurb: 'Afrikaanse klanke van 2000 tot vandag: van die 2000’s tot vandag se nuutste treffers.',
   },
   oud: {
     label: 'Goue Oue',
     short: 'Oud',
-    range: '2000–2014',
-    blurb: 'Afrikaanse treffers uit die 2000’s tot 2014 — net Afrikaans, van begin tot einde.',
+    range: '1965–1999',
+    blurb: 'Afrikaanse goue oues van voor 2000 — van Anton Goosen tot Bles Bridges.',
   },
   country: {
     label: 'Country',
@@ -77,6 +77,8 @@ export const SONGS = [
   { id: 'die-mooi-in-jou', cat: 'nuut', title: 'Die Mooi In Jou', artist: 'Demi Lee Moore', year: 2025, album: 'Klein Dingetjies', query: 'Demi Lee Moore Die Mooi In Jou', fact: 'Demi Lee Moore se 2025-snit van die album Klein Dingetjies.' },
   { id: 'nonna', cat: 'nuut', title: 'Nonna', artist: 'Appel', year: 2019, album: 'Patriot', query: 'Appel Nonna', fact: 'Appel se 2019-enkel van die album Patriot.' },
   { id: 'kaalvoetkind', cat: 'nuut', title: 'Kaalvoetkind', artist: 'Juanita du Plessis, Franja Du Plessis & Ruan Josh', year: 2015, album: 'Kaalvoetkinners', query: 'Juanita du Plessis Kaalvoetkind', artistMatch: ['juanita du plessis'], fact: 'Juanita du Plessis span saam met Franja en Ruan Josh op hierdie familietreffer uit 2015.' },
+  { id: 'sonvanger', cat: 'nuut', title: 'Sonvanger', artist: 'Valiant Swart', year: 2002, album: 'Maanhare', query: 'Valiant Swart Sonvanger', fact: 'Valiant Swart se 2002-treffer van die album Maanhare.' },
+  { id: 'soos-bloed', cat: 'nuut', title: 'Soos Bloed', artist: 'Theuns Jordaan', year: 2004, album: 'Tjailatyd', query: 'Theuns Jordaan Soos Bloed', fact: 'Theuns Jordaan se 2004-treffer van die album Tjailatyd.' },
 
   // ─────────────────────────── GOUe OUE ─────────────────────────────
   { id: 'blommetjie-gedenk-aan-my', cat: 'oud', title: 'Blommetjie Gedenk Aan My', artist: 'Anton Goosen', year: 1979, album: 'Boy Van Die Suburbs', query: 'Anton Goosen Blommetjie Gedenk Aan My', fact: 'Anton Goosen se klassieke snit van sy 1979-album Boy van die Suburbs.' },
@@ -96,8 +98,6 @@ export const SONGS = [
   { id: 'my-sarie-marais', cat: 'oud', title: 'My Sarie Marais', artist: 'Lucas Maree', year: 1999, album: 'Blouberg', query: 'Lucas Maree My Sarie Marais', fact: 'Lucas Maree se 1999-weergawe van die tradisionele volksliedjie oor Sarie Marais.' },
   { id: 'vier-woorde', cat: 'oud', title: 'Vier Woorde', artist: 'Bles Bridges', year: 1994, album: 'Bles Se Grootste Treffers', query: 'Bles Bridges Vier Woorde', fact: 'Bles Bridges se treffer, soos opgeneem op sy 1994-versamelalbum Bles se Grootste Treffers.' },
   { id: 'victoriabaai', cat: 'oud', title: 'Victoriabaai', artist: 'Lucas Maree', year: 1996, album: 'Kiekies', query: 'Lucas Maree Victoriabaai', fact: 'Lucas Maree se 1996-snit van die album Kiekies.' },
-  { id: 'sonvanger', cat: 'oud', title: 'Sonvanger', artist: 'Valiant Swart', year: 2002, album: 'Maanhare', query: 'Valiant Swart Sonvanger', fact: 'Valiant Swart se 2002-treffer van die album Maanhare.' },
-  { id: 'soos-bloed', cat: 'oud', title: 'Soos Bloed', artist: 'Theuns Jordaan', year: 2004, album: 'Tjailatyd', query: 'Theuns Jordaan Soos Bloed', fact: 'Theuns Jordaan se 2004-treffer van die album Tjailatyd.' },
 
   // ──────────────────────────── COUNTRY ─────────────────────────────
   { id: 'take-me-home-country-roads', cat: 'country', title: 'Take Me Home, Country Roads', artist: 'John Denver', year: 1971, album: 'Poems, Prayers & Promises', query: 'John Denver Take Me Home Country Roads', fact: 'John Denver se 1971-ode aan die Amerikaanse staat Wes-Virginië.' },
@@ -320,7 +320,8 @@ function isAfrikaansDiscovered(item, afArtistSet) {
 
 function yearAllowed(cat, year) {
   if (cat === 'country') return year >= 1970
-  if (cat === 'nuut' || cat === 'oud') return year >= 2000
+  if (cat === 'nuut') return year >= 2000
+  if (cat === 'oud') return year < 2000
   return false
 }
 
@@ -435,8 +436,9 @@ async function main() {
     if (!item || !item.id || seenIds.has(item.id)) continue
     if (!/^https:\/\//.test(item.previewUrl || '') || !/^https:\/\//.test(item.artworkUrl || '')) continue
     if (!item.title || !item.artist || !Number.isFinite(Number(item.year))) continue
-    const cat = ['nuut', 'oud', 'country'].includes(item.cat) ? item.cat : 'country'
+    const storedCat = ['nuut', 'oud', 'country'].includes(item.cat) ? item.cat : 'country'
     const year = Number(item.year)
+    const cat = storedCat === 'country' ? 'country' : (year >= 2000 ? 'nuut' : 'oud')
     if (!yearAllowed(cat, year)) continue
     if (cat !== 'country' && !isAfrikaansDiscovered(item, afArtistSet)) continue
     seenIds.add(item.id)
@@ -460,7 +462,7 @@ async function main() {
       label: 'Volle Trefferlys',
       short: 'Volle reeks',
       range: 'Alles gemeng',
-      blurb: 'Afrikaans 2000–nou en country 1970–nou deurmekaar — die volle musiekreis.',
+      blurb: 'Afrikaans 2000–nou, goue oue van voor 2000 en country 1970–nou deurmekaar — die volle musiekreis.',
     },
   }
   // Kompakte formaat: een ry per liedjie, sodat 30 000+ liedjies vinnig laai.
