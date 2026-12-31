@@ -19,12 +19,12 @@
 
 ## Raai die Lied — Afrikaanse musiekraaispeletjie
 
-’n Gratis, blaaiergebaseerde raaispeletjie waarin jy 14 sekondes van ’n liedjie hoor en een van vier antwoorde moet kies. Die bank het 23 404 speelbare treffers in drie pakkette, plus ’n gemengde volle reeks:
+’n Gratis, blaaiergebaseerde raaispeletjie waarin jy 20 sekondes van ’n liedjie hoor en een van vier antwoorde moet kies. Die bank het 23 301 speelbare treffers in drie pakkette, plus ’n gemengde volle reeks:
 
-- **Nuwe Afrikaans** (2000–2026) — 4 651 liedjies
+- **Nuwe Afrikaans** (2000–2026) — 4 548 liedjies
 - **Goue Oue** (1965–1999) — 469 liedjies
 - **Country** (1970–2026) — 18 284 liedjies
-- **Volle Trefferlys** — al 23 404 deurmekaar
+- **Volle Trefferlys** — al 23 301 deurmekaar
 
 Nuwe Afrikaans en Goue Oue bevat net Afrikaanse musiek: eersgenoemde dek 2000 tot vandag, laasgenoemde die goue oues van voor 2000. Country dek 1970 tot vandag.
 
@@ -43,7 +43,7 @@ Maak dan `http://localhost:8000` oop. Speletjievoortgang en beste tellings word 
 ### Hoe dit werk
 
 - 10 rondes per speletjie, 25 sekondes per raaiskoot
-- Elke stukkie begin outomaties by 0:00 en word by 14 sekondes gekap
+- Elke stukkie begin outomaties by 0:00 en word by 20 sekondes gekap
 - Punte: 100 basies + tot 100 vir vinnigheid, minus 25 per leidraad (titel, kunstenaar of jaar — altyd iets wat nie die antwoord weggee nie)
 - Reeksbonus: +15 vir elke opeenvolgende regte antwoord ná die eerste (tot +75)
 - Sleutelbord: `1`–`4` kies antwoord, `Spasie` speel/wag, `Enter` volgende
@@ -52,6 +52,6 @@ Maak dan `http://localhost:8000` oop. Speletjievoortgang en beste tellings word 
 
 ### Musiek en hoesontwerpe
 
-Elke liedjie word regstreeks uit die amptelike YouTube-speler gespeel en begin by die liedjie se werklike begin (0:00); die speletjie kap die stukkie by 14 sekondes af. Volle liedjies word nie op die werf gehuisves nie; elke onthulling skakel na YouTube vir die volledige opname. ’n Internetaansluiting is dus nodig om musiek te hoor. Die 58 gekureerde liedjies se hoesontwerpe word plaaslik in `assets/covers` gehuisves (56 daarvan val binne die pakket-jaartrekke en is deel van die katalogus). Hoesontwerpe en liedjie-inligting vir die uitgebreide katalogus kom uit die openbare iTunes Search API (Suid-Afrika). Apple se 30-sekondige voorskou-uittreksels word nie vir die speletjie gebruik nie, omdat die regtehouer die beginpunt van daardie uittreksels kies en dit nie noodwendig die liedjie se begin is nie. Alle regte op die musiek en kuns behoort aan die onderskeie kunstenaars en etikette.
+Elke liedjie word regstreeks uit die amptelike YouTube-speler gespeel en begin by die liedjie se werklike begin (0:00); die speletjie kap die stukkie by 20 sekondes af. Volle liedjies word nie op die werf gehuisves nie; elke onthulling skakel na YouTube vir die volledige opname. ’n Internetaansluiting is dus nodig om musiek te hoor. Die 58 gekureerde liedjies se hoesontwerpe word plaaslik in `assets/covers` gehuisves (56 daarvan val binne die pakket-jaartrekke en is deel van die katalogus). Hoesontwerpe en liedjie-inligting vir die uitgebreide katalogus kom uit die openbare iTunes Search API (Suid-Afrika). Apple se 30-sekondige voorskou-uittreksels word nie vir die speletjie gebruik nie, omdat die regtehouer die beginpunt van daardie uittreksels kies en dit nie noodwendig die liedjie se begin is nie. Alle regte op die musiek en kuns behoort aan die onderskeie kunstenaars en etikette.
 
 Metedata en media is gegenereer met `tools/discover-music.mjs` (katalogusontdekking), `tools/map-youtube.mjs` (koppel elke liedjie aan ’n amptelike YouTube-video) en `tools/fetch-music.mjs` (bou van `data.js`; sien `tools/music-meta.json`, `tools/discovered-songs.json` en `tools/youtube-map.json`).

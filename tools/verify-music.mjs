@@ -24,6 +24,8 @@ const songs = (data.songs || []).map((row) => {
   return song
 })
 
+const AI_ARTIST = /\b(?:Jakkals Vibes|Blixim Straat|DJ Varkhond|Kaalkeiser|SonaVow Studios|AIfrikaans)\b/i
+
 const problems = []
 if (!songs.length) problems.push('Geen liedjies in data.js nie.')
 if (!fields.includes('yt')) problems.push("data.js het nie 'n 'yt'-veld nie.")
@@ -36,6 +38,9 @@ for (const song of songs) {
   counts[song.cat] = counts[song.cat] || { total: 0, playable: 0 }
   counts[song.cat].total += 1
   if (!song.id) problems.push(`Liedjie sonder id: ${JSON.stringify(song)}`)
+  if (AI_ARTIST.test(String(song.artist || ''))) {
+    problems.push(`AI-kunstenaar nog in katalogus: ${song.id} (${song.artist})`)
+  }
   if (seenIds.has(song.id)) problems.push(`Dubbele liedjie-id: ${song.id}`)
   seenIds.add(song.id)
   if (typeof song.yt !== 'string' || !/^[A-Za-z0-9_-]{11}$/.test(song.yt)) {

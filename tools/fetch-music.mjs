@@ -4,7 +4,7 @@
  *
  * Die script soek elke liedjie in die iTunes Search API (ZA-winkel), kies die
  * beste ooreenkoms, laai die 30-sekondige voorskou en hoesontwerp af, en
- * sny die voorskou met ffmpeg na 'n 14-sekondige MP3-stukkie.
+ * sny die voorskou met ffmpeg na 'n 20-sekondige MP3-stukkie.
  *
  * Gebruik:
  *   node tools/fetch-music.mjs            # alles wat kortkom
@@ -25,11 +25,15 @@ const DISCOVERED_FILE = join(ROOT, 'tools', 'discovered-songs.json')
 const YOUTUBE_MAP_FILE = join(ROOT, 'tools', 'youtube-map.json')
 const DATA_FILE = join(ROOT, 'data.js')
 const REFRESH = process.argv.includes('--refresh')
-const CLIP_SECONDS = 14
+const CLIP_SECONDS = 20
 // Let op: SOURCE_START is die begin van die iTunes-voorskou, nie noodwendig
 // die begin van die oorspronklike liedjie nie. Apple se 30-sekondige voorskou
 // is 'n uittreksel waarvan die regtehouer die beginpunt kies.
 const SOURCE_START = 0.0
+// AI-gegenereerde of AI-versterkte aktiwiteite word nie in die katalogus toegelaat nie.
+const AI_ARTIST = /\b(?:Jakkals Vibes|Blixim Straat|DJ Varkhond|Kaalkeiser|SonaVow Studios|AIfrikaans)\b/i
+const isAiArtist = artist => AI_ARTIST.test(String(artist || ''))
+
 const FFMPEG = process.env.FFMPEG_PATH
   || ['/tmp/opencode/ff/node_modules/ffmpeg-static/ffmpeg', '/tmp/opencode/ffm/ffm/node_modules/ffmpeg-static/ffmpeg', '/tmp/opencode/ffm/node_modules/ffmpeg-static/ffmpeg']
     .find(path => existsSync(path))
@@ -418,7 +422,7 @@ async function main() {
 
   // Finale data vir die speletjie: gekureerde liedjies (plaaslik) + ontdekte liedjies (iTunes-voorskoue op afstand)
   const curatedSongs = SONGS
-    .filter(song => yearAllowed(song.cat, song.year))
+    .filter(song => yearAllowed(song.cat, song.year) && !isAiArtist(song.artist))
     .map(song => {
       const entry = meta[song.id]
       return {
@@ -448,6 +452,7 @@ async function main() {
     if (!item || !item.id || seenIds.has(item.id)) continue
     if (!/^https:\/\//.test(item.previewUrl || '') || !/^https:\/\//.test(item.artworkUrl || '')) continue
     if (!item.title || !item.artist || !Number.isFinite(Number(item.year))) continue
+    if (isAiArtist(item.artist)) continue
     const storedCat = ['nuut', 'oud', 'country'].includes(item.cat) ? item.cat : 'country'
     const year = Number(item.year)
     const cat = storedCat === 'country' ? 'country' : (year >= 2000 ? 'nuut' : 'oud')
