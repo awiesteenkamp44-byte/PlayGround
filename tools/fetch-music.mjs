@@ -25,6 +25,9 @@ const DISCOVERED_FILE = join(ROOT, 'tools', 'discovered-songs.json')
 const DATA_FILE = join(ROOT, 'data.js')
 const REFRESH = process.argv.includes('--refresh')
 const CLIP_SECONDS = 14
+// Let op: SOURCE_START is die begin van die iTunes-voorskou, nie noodwendig
+// die begin van die oorspronklike liedjie nie. Apple se 30-sekondige voorskou
+// is 'n uittreksel waarvan die regtehouer die beginpunt kies.
 const SOURCE_START = 0.0
 const FFMPEG = process.env.FFMPEG_PATH
   || ['/tmp/opencode/ff/node_modules/ffmpeg-static/ffmpeg', '/tmp/opencode/ffm/ffm/node_modules/ffmpeg-static/ffmpeg', '/tmp/opencode/ffm/node_modules/ffmpeg-static/ffmpeg']

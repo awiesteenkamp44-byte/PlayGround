@@ -43,7 +43,7 @@ Maak dan `http://localhost:8000` oop. Speletjievoortgang en beste tellings word 
 ### Hoe dit werk
 
 - 10 rondes per speletjie, 25 sekondes per raaiskoot
-- Elke liedjie begin outomaties by 0:00 en word by 14 sekondes gekap
+- Elke stukkie begin outomaties by 0:00 en word by 14 sekondes gekap
 - Punte: 100 basies + tot 100 vir vinnigheid, minus 25 per leidraad (titel, kunstenaar of jaar — altyd iets wat nie die antwoord weggee nie)
 - Reeksbonus: +15 vir elke opeenvolgende regte antwoord ná die eerste (tot +75)
 - Sleutelbord: `1`–`4` kies antwoord, `Spasie` speel/wag, `Enter` volgende
@@ -52,6 +52,6 @@ Maak dan `http://localhost:8000` oop. Speletjievoortgang en beste tellings word 
 
 ### Musiek en hoesontwerpe
 
-Die 58 gekureerde liedjies se 14-sekonde MP3-stukkies en hoesontwerpe word plaaslik in `assets/audio` en `assets/covers` gehuisves; 56 daarvan val binne die pakket-jaartrekke en is deel van die katalogus. Die uitgebreide katalogus van tienduisende liedjies gebruik die openbare iTunes-voorskoue en hoesontwerpe (Suid-Afrika) direk vanaf Apple se bedieners; elke voorskou begin by 0:00 en die speletjie kap elke stukkie by 14 sekondes af. Volle liedjies word nie op die werf gehuisves nie; elke onthulling skakel na Apple Music. Alle regte op die musiek en kuns behoort aan die onderskeie kunstenaars en etikette.
+Die 58 gekureerde liedjies se 14-sekonde MP3-stukkies en hoesontwerpe word plaaslik in `assets/audio` en `assets/covers` gehuisves; 56 daarvan val binne die pakket-jaartrekke en is deel van die katalogus. Die uitgebreide katalogus van tienduisende liedjies gebruik die openbare iTunes-voorskoue en hoesontwerpe (Suid-Afrika) direk vanaf Apple se bedieners. Dié voorskoue is 30-sekondige uittreksels; die regtehouer kies waar die uittreksel begin, en dit is nie noodwendig die liedjie se werklike begin nie. Die speletjie begin elke uittreksel by 0:00 en kap dit by 14 sekondes af. Volle liedjies word nie op die werf gehuisves nie; elke onthulling skakel na Apple Music. Alle regte op die musiek en kuns behoort aan die onderskeie kunstenaars en etikette.
 
 Metedata en media is gegenereer met `tools/discover-music.mjs` (katalogusontdekking) en `tools/fetch-music.mjs` (bou van `data.js`; sien `tools/music-meta.json` en `tools/discovered-songs.json`).
