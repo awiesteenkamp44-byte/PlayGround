@@ -19,7 +19,7 @@
   const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
   const ROUNDS = 10;
   const ROUND_SECONDS = 25;
-  const CLIP_SECONDS = 14;
+  const CLIP_SECONDS = 20;
   const BASE_POINTS = 100;
   const TIME_BONUS_PER_SECOND = 4;
   const HINT_COST = 25;
@@ -513,7 +513,7 @@
       el.waveBarsPlayed.style.clipPath = `inset(0 ${hide}% 0 0)`;
     }
     if (el.waveform) {
-      el.waveform.setAttribute('aria-valuenow', (clamped * 14).toFixed(1).replace(/\.0$/, ''));
+      el.waveform.setAttribute('aria-valuenow', (clamped * 20).toFixed(1).replace(/\.0$/, ''));
     }
   }
 
@@ -1350,7 +1350,7 @@
     buildWaveform(`${song.id}-${song.year}`);
     setWaveProgress(0);
     if (el.audioStatus) el.audioStatus.textContent = 'Druk op speel om te luister';
-    if (el.audioTime) el.audioTime.textContent = '0:00 / 0:14';
+    if (el.audioTime) el.audioTime.textContent = '0:00 / 0:20';
     setPlayingUi(false);
     if (el.waveform) el.waveform.tabIndex = 0;
     prepareRoundPlayback(song);
