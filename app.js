@@ -533,20 +533,34 @@
     setPlayingUi(false);
   }
 
+  function startPlaybackFromBeginning() {
+    const audio = el.audioEl;
+    if (!audio || state.answered) return;
+    try { audio.currentTime = 0; } catch (err) { /* ignoreer */ }
+    const promise = audio.play();
+    if (promise && typeof promise.catch === 'function') {
+      promise.catch(() => {
+        setPlayingUi(false);
+        if (el.audioStatus) el.audioStatus.textContent = 'Druk op speel om te luister';
+      });
+    }
+  }
+
   function togglePlayback() {
     if (state.answered || !state.current) return;
     const audio = el.audioEl;
     if (!audio) return;
     if (audio.paused) {
       if (audio.ended || (Number.isFinite(audio.currentTime) && audio.currentTime >= clipDuration() - 0.08)) {
-        try { audio.currentTime = 0; } catch (err) { /* ignoreer */ }
-      }
-      const promise = audio.play();
-      if (promise && typeof promise.catch === 'function') {
-        promise.catch(() => {
-          setPlayingUi(false);
-          if (el.audioStatus) el.audioStatus.textContent = 'Kon nie die stukkie speel nie — probeer weer';
-        });
+        startPlaybackFromBeginning();
+      } else {
+        const promise = audio.play();
+        if (promise && typeof promise.catch === 'function') {
+          promise.catch(() => {
+            setPlayingUi(false);
+            if (el.audioStatus) el.audioStatus.textContent = 'Kon nie die stukkie speel nie — probeer weer';
+          });
+        }
       }
     } else {
       audio.pause();
@@ -923,6 +937,7 @@
     if (el.waveform) el.waveform.tabIndex = 0;
 
     startTimer(ROUND_SECONDS);
+    startPlaybackFromBeginning();
     if (el.quizTitle) {
       try { el.quizTitle.focus({ preventScroll: true }); } catch (err) { /* ignoreer */ }
     }
