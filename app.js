@@ -106,6 +106,7 @@
     audioStatus: $('audioStatus'),
     audioTime: $('audioTime'),
     audioEl: $('audioEl'),
+    ytHost: $('ytHost'),
     quizCard: $('quizCard'),
     questionView: $('questionView'),
     quizKicker: $('quizKicker'),
@@ -183,7 +184,22 @@
     soundOn: true,
     isPlaying: false,
     bests: {},
-    lastResult: null
+    lastResult: null,
+    playMode: 'audio',
+    yt: {
+      token: 0,
+      player: null,
+      playerReady: false,
+      playing: false,
+      wantPlay: false,
+      finished: false,
+      failed: false,
+      everPlayed: false,
+      lastTime: 0,
+      playerState: -1,
+      pollTimer: null,
+      apiPromise: null
+    }
   };
 
   /* ───────────────────────────── hulpmiddels ───────────────────────────── */
@@ -260,11 +276,17 @@
   function packSongs(packKey) {
     const pack = PACKS[packKey];
     if (!pack) return [];
+    let pool;
     if (Array.isArray(pack.songs)) {
-      return pack.songs.map((id) => SONG_BY_ID.get(id)).filter(Boolean);
+      pool = pack.songs.map((id) => SONG_BY_ID.get(id)).filter(Boolean);
+    } else if (packKey === 'volle') {
+      pool = SONGS.slice();
+    } else {
+      pool = SONGS.filter((song) => song.cat === packKey);
     }
-    if (packKey === 'volle') return SONGS.slice();
-    return SONGS.filter((song) => song.cat === packKey);
+    // Slegs liedjies met 'n amptelike YouTube- video speel vanaf 0:00.
+    // Apple se 30-sekonde voorskou begin nie noodwendig by die liedjie se begin nie.
+    return pool.filter((song) => Boolean(song.yt));
   }
 
   function announce(message) {
@@ -300,6 +322,10 @@
     stopTimer();
     clearRevealTimer();
     stopConfetti();
+    state.yt.token += 1;
+    teardownYouTube();
+    stopYouTubePoll();
+    state.playMode = 'audio';
     pauseAudio();
     state.answered = true;
     setScreen('home');
@@ -452,6 +478,7 @@
     });
     if (el.soundLabel) el.soundLabel.textContent = on ? 'Klank aan' : 'Klank af';
     if (el.audioEl) el.audioEl.muted = !on;
+    syncYouTubeSound();
     if (options.toast) {
       showToast(on ? 'Klank aangeskakel' : 'Klank afgeskakel');
     }
@@ -490,7 +517,282 @@
     }
   }
 
+  function isYouTubeMode() {
+    return state.playMode === 'yt';
+  }
+
+  function syncYouTubeSound() {
+    const player = state.yt.player;
+    if (!player || typeof player.mute !== 'function') return;
+    try {
+      if (state.soundOn) player.unMute();
+      else player.mute();
+    } catch (err) { /* ignoreer */ }
+  }
+
+  function stopYouTubePoll() {
+    if (state.yt.pollTimer) {
+      window.clearInterval(state.yt.pollTimer);
+      state.yt.pollTimer = null;
+    }
+  }
+
+  function teardownYouTube() {
+    stopYouTubePoll();
+    const player = state.yt.player;
+    if (player) {
+      try { if (typeof player.stopVideo === 'function') player.stopVideo(); } catch (err) { /* ignoreer */ }
+      try { if (typeof player.destroy === 'function') player.destroy(); } catch (err) { /* ignoreer */ }
+    }
+    state.yt.player = null;
+    state.yt.playerReady = false;
+    state.yt.playing = false;
+    state.yt.wantPlay = false;
+    state.yt.playerState = -1;
+    if (el.ytHost) el.ytHost.innerHTML = '';
+  }
+
+  function loadYouTubeApi() {
+    if (window.YT && typeof window.YT.Player === 'function') return Promise.resolve(window.YT);
+    if (state.yt.apiPromise) return state.yt.apiPromise;
+    state.yt.apiPromise = new Promise((resolve, reject) => {
+      let settled = false;
+      const done = () => {
+        if (settled) return;
+        if (window.YT && typeof window.YT.Player === 'function') {
+          settled = true;
+          resolve(window.YT);
+        }
+      };
+      const fail = (err) => {
+        if (settled) return;
+        settled = true;
+        reject(err);
+      };
+      const previous = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = function onYouTubeApiReady() {
+        if (typeof previous === 'function') {
+          try { previous(); } catch (err) { /* ignoreer */ }
+        }
+        done();
+      };
+      let script = document.querySelector('script[data-yt-api]');
+      if (!script) {
+        script = document.createElement('script');
+        script.src = 'https://www.youtube.com/iframe_api';
+        script.async = true;
+        script.dataset.ytApi = '1';
+        document.head.appendChild(script);
+      }
+      script.addEventListener('load', done, { once: true });
+      script.addEventListener('error', () => fail(new Error('YouTube API load failed')), { once: true });
+      window.setTimeout(() => {
+        if (settled) return;
+        if (window.YT && typeof window.YT.Player === 'function') done();
+        else fail(new Error('YouTube API timeout'));
+      }, 12000);
+    }).catch((err) => {
+      state.yt.apiPromise = null;
+      throw err;
+    });
+    return state.yt.apiPromise;
+  }
+
+  function loadAudioSource(song) {
+    const audio = el.audioEl;
+    if (!audio) return;
+    audio.pause();
+    if (song && song.audio) {
+      audio.src = song.audio;
+      audio.load();
+      try { audio.currentTime = 0; } catch (err) { /* ignoreer */ }
+    }
+    audio.muted = !state.soundOn;
+  }
+
+  function handlePlaybackFailure(token) {
+    if (token !== state.yt.token) return;
+    stopYouTubePoll();
+    teardownYouTube();
+    state.yt.token += 1;
+    state.yt.failed = true;
+    state.yt.finished = false;
+    state.playMode = 'yt';
+    setPlayingUi(false);
+    if (el.audioStatus) el.audioStatus.textContent = 'Kon nie die liedjie laai nie — druk om weer te probeer';
+    if (el.audioTime) el.audioTime.textContent = `0:00 / ${formatTime(CLIP_SECONDS)}`;
+    setWaveProgress(0);
+    showToast('Kon nie die liedjie op YouTube speel nie. Druk speel om weer te probeer.');
+  }
+
+  function prepareRoundPlayback(song) {
+    state.yt.token += 1;
+    const token = state.yt.token;
+    teardownYouTube();
+    stopYouTubePoll();
+    state.yt.finished = false;
+    state.yt.failed = false;
+    state.yt.everPlayed = false;
+    state.yt.lastTime = 0;
+    state.yt.playerState = -1;
+    state.playMode = 'yt';
+    if (el.audioEl) {
+      el.audioEl.pause();
+      el.audioEl.muted = !state.soundOn;
+      try { el.audioEl.currentTime = 0; } catch (err) { /* ignoreer */ }
+    }
+
+    if (!song || !song.yt) {
+      handlePlaybackFailure(token);
+      return;
+    }
+
+    loadYouTubeApi().then((YT) => {
+      if (token !== state.yt.token || !state.current || state.current.id !== song.id) return;
+      const host = el.ytHost;
+      if (!host) {
+        handlePlaybackFailure(token);
+        return;
+      }
+      host.innerHTML = '<div id="ytPlayerFrame"></div>';
+      try {
+        const player = new YT.Player('ytPlayerFrame', {
+          width: '200',
+          height: '200',
+          videoId: song.yt,
+          playerVars: {
+            autoplay: 1,
+            start: 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            iv_load_policy: 3,
+            modestbranding: 1,
+            playsinline: 1,
+            rel: 0,
+            origin: window.location.origin
+          },
+          events: {
+            onReady: () => {
+              if (token !== state.yt.token) return;
+              state.yt.player = player;
+              state.yt.playerReady = true;
+              syncYouTubeSound();
+              try { player.seekTo(0, true); } catch (err) { /* ignoreer */ }
+              if (state.yt.wantPlay && !state.answered) {
+                try {
+                  player.playVideo();
+                } catch (err) {
+                  handlePlaybackFailure(token);
+                  return;
+                }
+                if (el.audioStatus) el.audioStatus.textContent = 'Speel nou…';
+              } else if (!state.answered && el.audioStatus) {
+                el.audioStatus.textContent = 'Druk op speel om te luister';
+              }
+              startYouTubePoll(token);
+            },
+            onStateChange: (event) => handleYouTubeState(token, event.data),
+            onError: () => handlePlaybackFailure(token)
+          }
+        });
+        state.yt.player = player;
+      } catch (err) {
+        handlePlaybackFailure(token);
+      }
+    }).catch(() => {
+      handlePlaybackFailure(token);
+    });
+  }
+
+  function handleYouTubeState(token, playerState) {
+    if (token !== state.yt.token) return;
+    state.yt.playerState = playerState;
+    if (playerState === 1) {
+      state.yt.playing = true;
+      state.yt.everPlayed = true;
+      if (state.yt.finished || state.answered) return;
+      setPlayingUi(true);
+      if (el.audioStatus) el.audioStatus.textContent = 'Speel nou…';
+      if (el.quizCard) el.quizCard.classList.add('has-started');
+    } else if (playerState === 2) {
+      state.yt.playing = false;
+      if (state.yt.finished || state.answered) {
+        setPlayingUi(false);
+        return;
+      }
+      setPlayingUi(false);
+      const at = currentPlaybackTime();
+      if (el.audioStatus) {
+        const atEnd = at >= clipDuration() - 0.15;
+        el.audioStatus.textContent = atEnd
+          ? 'Klaar — druk weer om te herbeluister'
+          : at > 0.05
+            ? 'Gepouse — druk om verder te luister'
+            : 'Druk op speel om te luister';
+      }
+    } else if (playerState === 0) {
+      state.yt.playing = false;
+      if (!state.answered && !state.yt.finished) finishClip();
+    } else if (playerState === 3) {
+      if (state.yt.wantPlay && !state.yt.finished && !state.answered && el.audioStatus) {
+        el.audioStatus.textContent = 'Laai tans…';
+      }
+    } else if (playerState === -1 && state.yt.wantPlay && !state.yt.finished && !state.answered) {
+      setPlayingUi(false);
+      if (el.audioStatus) el.audioStatus.textContent = 'Druk op speel om te luister';
+    }
+  }
+
+  function startYouTubePoll(token) {
+    stopYouTubePoll();
+    state.yt.pollTimer = window.setInterval(() => {
+      if (token !== state.yt.token) {
+        stopYouTubePoll();
+        return;
+      }
+      const player = state.yt.player;
+      if (!player) return;
+      let time = state.yt.lastTime;
+      try {
+        const raw = player.getCurrentTime();
+        if (Number.isFinite(raw) && raw >= 0) time = raw;
+      } catch (err) { /* ignoreer */ }
+      state.yt.lastTime = time;
+      let playerState = state.yt.playerState;
+      try {
+        if (typeof player.getPlayerState === 'function') playerState = player.getPlayerState();
+      } catch (err) { /* ignoreer */ }
+      if (playerState !== state.yt.playerState) handleYouTubeState(token, playerState);
+      updateAudioTime();
+    }, 100);
+  }
+
+  function currentPlaybackTime() {
+    if (isYouTubeMode()) {
+      const player = state.yt.player;
+      if (player && typeof player.getCurrentTime === 'function') {
+        try {
+          const time = player.getCurrentTime();
+          if (Number.isFinite(time) && time >= 0) return time;
+        } catch (err) { /* ignoreer */ }
+      }
+      return state.yt.lastTime || 0;
+    }
+    const audio = el.audioEl;
+    return audio && Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+  }
+
+  function isPlaybackActive() {
+    if (isYouTubeMode()) {
+      return state.yt.playing && !state.yt.finished && state.yt.playerState !== 2;
+    }
+    const audio = el.audioEl;
+    return Boolean(audio && !audio.paused);
+  }
+
   function clipDuration() {
+    if (isYouTubeMode()) return CLIP_SECONDS;
     const audio = el.audioEl;
     const mediaDuration = audio && Number.isFinite(audio.duration) && audio.duration > 0
       ? audio.duration
@@ -498,21 +800,39 @@
     return Math.min(CLIP_SECONDS, mediaDuration);
   }
 
-  function updateAudioTime() {
-    const audio = el.audioEl;
-    if (!audio) return;
+  function finishClip() {
     const duration = clipDuration();
-    const raw = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
-    if (!state.answered && !audio.paused && raw >= CLIP_SECONDS - 0.03) {
-      try { audio.currentTime = CLIP_SECONDS; } catch (err) { /* ignoreer */ }
-      audio.pause();
-      setPlayingUi(false);
-      setWaveProgress(1);
-      if (el.audioTime) el.audioTime.textContent = `${formatTime(duration)} / ${formatTime(duration)}`;
-      if (el.audioStatus) el.audioStatus.textContent = 'Klaar — druk weer om te herbeluister';
+    if (isYouTubeMode()) {
+      const player = state.yt.player;
+      state.yt.playing = false;
+      state.yt.wantPlay = false;
+      state.yt.finished = true;
+      state.yt.lastTime = CLIP_SECONDS;
+      try {
+        if (player && typeof player.seekTo === 'function') player.seekTo(CLIP_SECONDS, true);
+        if (player && typeof player.pauseVideo === 'function') player.pauseVideo();
+      } catch (err) { /* ignoreer */ }
+    } else {
+      const audio = el.audioEl;
+      if (audio) {
+        try { audio.currentTime = CLIP_SECONDS; } catch (err) { /* ignoreer */ }
+        audio.pause();
+      }
+    }
+    setPlayingUi(false);
+    setWaveProgress(1);
+    if (el.audioTime) el.audioTime.textContent = `${formatTime(duration)} / ${formatTime(duration)}`;
+    if (el.audioStatus) el.audioStatus.textContent = 'Klaar — druk weer om te herbeluister';
+  }
+
+  function updateAudioTime() {
+    const duration = clipDuration();
+    const raw = currentPlaybackTime();
+    if (!state.answered && isPlaybackActive() && raw >= CLIP_SECONDS - 0.03) {
+      finishClip();
       return;
     }
-    const current = Math.min(raw, duration);
+    const current = Math.min(Math.max(0, raw), duration);
     if (el.audioTime) el.audioTime.textContent = `${formatTime(current)} / ${formatTime(duration)}`;
     setWaveProgress(duration ? current / duration : 0);
   }
@@ -528,15 +848,50 @@
   }
 
   function pauseAudio() {
-    if (!el.audioEl) return;
-    if (!el.audioEl.paused) el.audioEl.pause();
+    if (isYouTubeMode()) {
+      const player = state.yt.player;
+      state.yt.playing = false;
+      state.yt.wantPlay = false;
+      if (player && typeof player.pauseVideo === 'function') {
+        try { player.pauseVideo(); } catch (err) { /* ignoreer */ }
+      }
+      setPlayingUi(false);
+      return;
+    }
+    if (el.audioEl && !el.audioEl.paused) el.audioEl.pause();
     setPlayingUi(false);
   }
 
   function startPlaybackFromBeginning() {
+    if (state.answered || !state.current) return;
+    if (isYouTubeMode()) {
+      const yt = state.yt;
+      yt.finished = false;
+      yt.failed = false;
+      yt.lastTime = 0;
+      setWaveProgress(0);
+      if (el.audioTime) el.audioTime.textContent = `0:00 / ${formatTime(CLIP_SECONDS)}`;
+      yt.wantPlay = true;
+      const player = yt.player;
+      if (!player || !yt.playerReady) {
+        if (el.audioStatus) el.audioStatus.textContent = 'Laai tans…';
+        return;
+      }
+      syncYouTubeSound();
+      try { player.seekTo(0, true); } catch (err) { /* ignoreer */ }
+      try {
+        player.playVideo();
+      } catch (err) {
+        handlePlaybackFailure(yt.token);
+        return;
+      }
+      if (el.audioStatus) el.audioStatus.textContent = 'Speel nou…';
+      return;
+    }
     const audio = el.audioEl;
-    if (!audio || state.answered) return;
+    if (!audio) return;
     try { audio.currentTime = 0; } catch (err) { /* ignoreer */ }
+    audio.muted = !state.soundOn;
     const promise = audio.play();
     if (promise && typeof promise.catch === 'function') {
       promise.catch(() => {
@@ -548,12 +903,62 @@
 
   function togglePlayback() {
     if (state.answered || !state.current) return;
+    if (isYouTubeMode()) {
+      const yt = state.yt;
+      if (yt.failed) {
+        prepareRoundPlayback(state.current);
+        startPlaybackFromBeginning();
+        return;
+      }
+      const player = yt.player;
+      const current = currentPlaybackTime();
+      if (!player || !yt.playerReady) {
+        if (yt.wantPlay) {
+          yt.wantPlay = false;
+          setPlayingUi(false);
+          if (el.audioStatus) el.audioStatus.textContent = 'Gepouse — druk om verder te luister';
+        } else {
+          startPlaybackFromBeginning();
+        }
+        return;
+      }
+      if (!yt.playing || yt.finished || current >= clipDuration() - 0.08) {
+        if (yt.finished || current >= clipDuration() - 0.08) {
+          startPlaybackFromBeginning();
+        } else {
+          yt.finished = false;
+          yt.wantPlay = true;
+          syncYouTubeSound();
+          try {
+            player.playVideo();
+          } catch (err) {
+            handlePlaybackFailure(yt.token);
+            return;
+          }
+          setPlayingUi(true);
+          if (el.audioStatus) el.audioStatus.textContent = 'Speel nou…';
+          if (el.quizCard) el.quizCard.classList.add('has-started');
+        }
+      } else {
+        yt.playing = false;
+        yt.wantPlay = false;
+        try { player.pauseVideo(); } catch (err) { /* ignoreer */ }
+        setPlayingUi(false);
+        if (el.audioStatus) {
+          el.audioStatus.textContent = current > 0.05
+            ? 'Gepouse — druk om verder te luister'
+            : 'Druk op speel om te luister';
+        }
+      }
+      return;
+    }
     const audio = el.audioEl;
     if (!audio) return;
     if (audio.paused) {
       if (audio.ended || (Number.isFinite(audio.currentTime) && audio.currentTime >= clipDuration() - 0.08)) {
         startPlaybackFromBeginning();
       } else {
+        audio.muted = !state.soundOn;
         const promise = audio.play();
         if (promise && typeof promise.catch === 'function') {
           promise.catch(() => {
@@ -575,14 +980,28 @@
   }
 
   function seekToFraction(pct) {
-    const audio = el.audioEl;
     const duration = clipDuration();
     const clamped = Math.max(0, Math.min(1, pct));
-    try {
-      audio.currentTime = clamped * duration;
-    } catch (err) { /* ignoreer */ }
+    const target = clamped * duration;
+    if (isYouTubeMode()) {
+      const yt = state.yt;
+      const player = yt.player;
+      yt.finished = false;
+      yt.lastTime = target;
+      if (player && yt.playerReady && typeof player.seekTo === 'function') {
+        try { player.seekTo(target, true); } catch (err) { /* ignoreer */ }
+        if (yt.wantPlay && !yt.playing) {
+          try { player.playVideo(); } catch (err) { /* ignoreer */ }
+        }
+      }
+      setWaveProgress(clamped);
+      if (el.audioTime) el.audioTime.textContent = `${formatTime(target)} / ${formatTime(duration)}`;
+      return;
+    }
+    const audio = el.audioEl;
+    try { audio.currentTime = target; } catch (err) { /* ignoreer */ }
     setWaveProgress(clamped);
-    if (el.audioTime) el.audioTime.textContent = `${formatTime(clamped * duration)} / ${formatTime(duration)}`;
+    if (el.audioTime) el.audioTime.textContent = `${formatTime(target)} / ${formatTime(duration)}`;
   }
 
   function setupPlayer() {
@@ -592,11 +1011,13 @@
     el.playBtn.addEventListener('click', togglePlayback);
 
     audio.addEventListener('play', () => {
+      if (isYouTubeMode()) return;
       setPlayingUi(true);
       if (el.audioStatus) el.audioStatus.textContent = 'Speel nou…';
       if (el.quizCard) el.quizCard.classList.add('has-started');
     });
     audio.addEventListener('pause', () => {
+      if (isYouTubeMode()) return;
       setPlayingUi(false);
       if (!audio.ended && !state.answered && el.audioStatus) {
         const atClipEnd = Number.isFinite(audio.currentTime) && audio.currentTime >= clipDuration() - 0.15;
@@ -608,6 +1029,7 @@
       }
     });
     audio.addEventListener('ended', () => {
+      if (isYouTubeMode()) return;
       setPlayingUi(false);
       if (el.audioStatus) el.audioStatus.textContent = 'Klaar — druk weer om te herbeluister';
       const duration = clipDuration();
@@ -618,6 +1040,7 @@
     audio.addEventListener('loadedmetadata', updateAudioTime);
     audio.addEventListener('durationchange', updateAudioTime);
     audio.addEventListener('error', () => {
+      if (isYouTubeMode()) return;
       setPlayingUi(false);
       if (el.audioStatus) el.audioStatus.textContent = 'Kon nie die stukkie laai nie';
     });
@@ -644,7 +1067,7 @@
       el.waveform.addEventListener('keydown', (event) => {
         if (state.answered) return;
         const duration = clipDuration();
-        const current = Math.min(Number.isFinite(audio.currentTime) ? audio.currentTime : 0, duration);
+        const current = Math.min(currentPlaybackTime(), duration);
         let handled = true;
         if (event.key === 'ArrowRight' || event.key === 'ArrowUp') {
           seekToFraction((current + 1) / duration);
@@ -929,12 +1352,8 @@
     if (el.audioStatus) el.audioStatus.textContent = 'Druk op speel om te luister';
     if (el.audioTime) el.audioTime.textContent = '0:00 / 0:14';
     setPlayingUi(false);
-    el.audioEl.pause();
-    el.audioEl.src = song.audio;
-    el.audioEl.load();
-    try { el.audioEl.currentTime = 0; } catch (err) { /* ignoreer */ }
-    el.audioEl.muted = !state.soundOn;
     if (el.waveform) el.waveform.tabIndex = 0;
+    prepareRoundPlayback(song);
 
     startTimer(ROUND_SECONDS);
     startPlaybackFromBeginning();
@@ -1120,8 +1539,15 @@
     }
 
     if (el.sourceLink) {
-      el.sourceLink.href = song.source || '#';
-      el.sourceLink.setAttribute('aria-label', `Beluister ${song.title} van ${song.artist} op Apple Music (open in nuwe venster)`);
+      if (song.yt) {
+        el.sourceLink.href = `https://www.youtube.com/watch?v=${encodeURIComponent(song.yt)}`;
+        el.sourceLink.innerHTML = 'Kyk die volle lied op YouTube <span aria-hidden="true">↗</span>';
+        el.sourceLink.setAttribute('aria-label', `Kyk ${song.title} van ${song.artist} op YouTube (open in nuwe venster)`);
+      } else {
+        el.sourceLink.href = song.source || '#';
+        el.sourceLink.innerHTML = 'Beluister die volle lied op Apple Music <span aria-hidden="true">↗</span>';
+        el.sourceLink.setAttribute('aria-label', `Beluister ${song.title} van ${song.artist} op Apple Music (open in nuwe venster)`);
+      }
     }
 
     const isLast = state.index + 1 >= state.total;
@@ -1455,7 +1881,7 @@
     if (el.body.dataset.screen === 'game' && !state.answered) {
       pauseTimer();
       pauseAudio();
-    } else if (el.audioEl && !el.audioEl.paused) {
+    } else if (!isYouTubeMode() && el.audioEl && !el.audioEl.paused) {
       el.audioEl.pause();
     }
   }

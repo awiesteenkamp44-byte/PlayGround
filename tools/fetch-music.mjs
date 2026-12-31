@@ -22,6 +22,7 @@ const AUDIO_DIR = join(ROOT, 'assets', 'audio')
 const COVER_DIR = join(ROOT, 'assets', 'covers')
 const META_FILE = join(ROOT, 'tools', 'music-meta.json')
 const DISCOVERED_FILE = join(ROOT, 'tools', 'discovered-songs.json')
+const YOUTUBE_MAP_FILE = join(ROOT, 'tools', 'youtube-map.json')
 const DATA_FILE = join(ROOT, 'data.js')
 const REFRESH = process.argv.includes('--refresh')
 const CLIP_SECONDS = 14
@@ -408,6 +409,13 @@ async function main() {
     console.log(`⇣ (${done}/${pending.length}) ${song.id}`)
   })
 
+  const youtubeMap = existsSync(YOUTUBE_MAP_FILE) ? JSON.parse(readFileSync(YOUTUBE_MAP_FILE, 'utf8')) : {}
+  const youtubeIdFor = (id) => {
+    const entry = youtubeMap[id]
+    if (!entry) return null
+    return typeof entry === 'string' ? entry : (entry.videoId || null)
+  }
+
   // Finale data vir die speletjie: gekureerde liedjies (plaaslik) + ontdekte liedjies (iTunes-voorskoue op afstand)
   const curatedSongs = SONGS
     .filter(song => yearAllowed(song.cat, song.year))
@@ -423,6 +431,7 @@ async function main() {
         audio: `assets/audio/${song.id}.mp3`,
         cover: `assets/covers/${song.id}.jpg`,
         source: entry.itunes.trackViewUrl,
+        yt: youtubeIdFor(song.id),
       }
     })
 
@@ -454,9 +463,22 @@ async function main() {
       audio: item.previewUrl,
       cover: item.artworkUrl,
       trackId: item.trackId,
+      yt: youtubeIdFor(item.id),
     })
   }
-  const songs = [...curatedSongs, ...remoteSongs]
+  const allSongs = [...curatedSongs, ...remoteSongs]
+  // Slegs liedjies met 'n YouTube-koppeling kan van 0:00 af speel; lawns die
+  // iTunes-voorskou (wat dikwels in die middel van die lied begin) oor.
+  // Ontdubbel ook op video-ID sodat dieselfde opname nie twee keer in 'n
+  // wedstryd kan voorkom nie.
+  const seenYoutube = new Set()
+  const songs = []
+  for (const song of allSongs) {
+    if (!song.yt || seenYoutube.has(song.yt)) continue
+    seenYoutube.add(song.yt)
+    songs.push(song)
+  }
+  const skipped = allSongs.length - songs.length
   const packs = {
     nuut: { ...CATEGORIES.nuut },
     oud: { ...CATEGORIES.oud },
@@ -469,7 +491,7 @@ async function main() {
     },
   }
   // Kompakte formaat: een ry per liedjie, sodat 30 000+ liedjies vinnig laai.
-  const fields = ['id', 'cat', 'title', 'artist', 'year', 'fact', 'audio', 'cover', 'source', 'trackId']
+  const fields = ['id', 'cat', 'title', 'artist', 'year', 'fact', 'audio', 'cover', 'source', 'trackId', 'yt']
   const compactSongs = songs.map(song => fields.map(field => (song[field] === undefined ? null : song[field])))
   const payload = JSON.stringify({ format: 'compact-v1', fields, songs: compactSongs, packs })
     .replace(/</g, '\\u003c')
@@ -477,7 +499,7 @@ async function main() {
     .replace(/\u2029/g, '\\u2029')
   const output = `/* Automaties gegenereer deur tools/fetch-music.mjs — moenie met die hand wysig nie. */\nwindow.MUSIC_DATA = ${payload};\n`
   writeFileSync(DATA_FILE, output)
-  console.log(`\nKlaar: ${songs.length} liedjies (${curatedSongs.length} plaaslik + ${remoteSongs.length} ontdek) → ${DATA_FILE}`)
+  console.log(`\nKlaar: ${songs.length} liedjies met YouTube-bron (${curatedSongs.length} plaaslik + ${remoteSongs.length} ontdek, ${skipped} sonder bron oorgeslaan) → ${DATA_FILE}`)
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
