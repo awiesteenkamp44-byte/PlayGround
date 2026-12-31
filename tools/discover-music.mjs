@@ -300,6 +300,7 @@ function buildCandidates(artist, results, { group, explicit }) {
     trackId: row.item.trackId,
     previewUrl: row.item.previewUrl,
     artworkUrl: coverUrl(row.item),
+    genre: row.item.primaryGenreName || '',
   }))
 }
 
@@ -334,7 +335,9 @@ function loadCache() {
         // genrefilter gebou en moet opnuut bevraag word.
         const legacySafe = record.group !== 'af' || EXPLICIT_AF_KEYS.has(norm(record.artist))
         const filtered = record.filterVersion === AF_FILTER_VERSION
-        if (record.group === 'af' && !legacySafe && !filtered) continue
+        const hasGenre = record.group !== 'af'
+          || (Array.isArray(record.candidates) && record.candidates.every(candidate => typeof candidate.genre === 'string'))
+        if (record.group === 'af' && (!legacySafe || !filtered || !hasGenre)) continue
         artists.set(`${record.group}::${norm(record.artist)}`, record.candidates || [])
       }
     } catch {
@@ -403,6 +406,7 @@ function selectDiscovered(lists, target, reservedIds, reservedTrackIds, reserved
         trackId: candidate.trackId,
         previewUrl: candidate.previewUrl,
         artworkUrl: candidate.artworkUrl,
+        genre: candidate.genre || '',
       })
       addedThisDepth++
     }
