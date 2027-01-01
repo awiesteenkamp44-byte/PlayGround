@@ -47,7 +47,7 @@ export const CATEGORIES = {
   nuut: {
     label: 'Nuwe Afrikaans',
     short: 'Nuut',
-    range: '2000–2026',
+    range: '2000–2027',
     blurb: 'Afrikaanse klanke van 2000 tot vandag: van die 2000’s tot vandag se nuutste treffers.',
   },
   oud: {
@@ -59,7 +59,7 @@ export const CATEGORIES = {
   country: {
     label: 'Country',
     short: 'Country',
-    range: '1970–2026',
+    range: '1970–2027',
     blurb: 'Country-treffers van 1970 tot vandag: van Nashville se legendes tot nuwe stemme.',
   },
 }
@@ -327,8 +327,8 @@ function isAfrikaansDiscovered(item, afArtistSet) {
 }
 
 function yearAllowed(cat, year) {
-  if (cat === 'country') return year >= 1970
-  if (cat === 'nuut') return year >= 2000
+  if (cat === 'country') return year >= 1970 && year <= 2027
+  if (cat === 'nuut') return year >= 2000 && year <= 2027
   if (cat === 'oud') return year < 2000
   return false
 }
@@ -492,7 +492,7 @@ async function main() {
       label: 'Volle Trefferlys',
       short: 'Volle reeks',
       range: 'Alles gemeng',
-      blurb: 'Afrikaans 2000–nou, goue oue van voor 2000 en country 1970–nou deurmekaar — die volle musiekreis.',
+      blurb: 'Afrikaans 2000–2027, goue oue van voor 2000 en country 1970–2027 deurmekaar — die volle musiekreis.',
     },
   }
   // Kompakte formaat: een ry per liedjie, sodat 30 000+ liedjies vinnig laai.
