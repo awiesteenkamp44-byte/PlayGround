@@ -19,7 +19,7 @@
   const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
   const ROUNDS = 10;
   const CLIP_SECONDS = 20;
-  const BASE_POINTS = 100;
+  const BASE_POINTS = 190;
   const HINT_COST = 25;
   const STORAGE_BEST = 'raaiDieLied.best.v1';
   const STORAGE_SOUND = 'raaiDieLied.sound.v1';
@@ -1432,7 +1432,7 @@
     if (el.revealBreakdown) {
       const chips = [];
       if (entry.correct) {
-        chips.push({ text: 'Basispunt +100', tone: 'plus' });
+        chips.push({ text: `Basispunt +${BASE_POINTS}`, tone: 'plus' });
         if (entry.streakBonus > 0) chips.push({ text: `Reeks +${entry.streakBonus}`, tone: 'plus' });
         const usedHints = Array.isArray(entry.hintsUsed) ? entry.hintsUsed : [];
         ['title', 'artist', 'year'].forEach((kind) => {
