@@ -42,9 +42,9 @@ Maak dan `http://localhost:8000` oop. Speletjievoortgang en beste tellings word 
 
 ### Hoe dit werk
 
-- 10 rondes per speletjie, 25 sekondes per raaiskoot
+- 10 rondes per speletjie, sonder afteltydhouer
 - Elke stukkie begin outomaties by 0:00 en word by 20 sekondes gekap
-- Punte: 100 basies + tot 100 vir vinnigheid, minus 25 per leidraad (titel, kunstenaar of jaar — altyd iets wat nie die antwoord weggee nie)
+- Punte: 100 basies + tot 100 vir vinnigheid (binne 25 sekondes), minus 25 per leidraad (titel, kunstenaar of jaar — altyd iets wat nie die antwoord weggee nie)
 - Reeksbonus: +15 vir elke opeenvolgende regte antwoord ná die eerste (tot +75)
 - Sleutelbord: `1`–`4` kies antwoord, `Spasie` speel/wag, `Enter` volgende
 - Herbeluister so dikwels jy wil en spring in die golfvorm rond
