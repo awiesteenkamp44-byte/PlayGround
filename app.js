@@ -18,7 +18,7 @@
   const PACKS = DATA.packs || {};
   const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
   const ROUNDS = 10;
-  const ROUND_SECONDS = 25;
+  const SPEED_BONUS_SECONDS = 25;
   const CLIP_SECONDS = 20;
   const BASE_POINTS = 100;
   const TIME_BONUS_PER_SECOND = 4;
@@ -26,7 +26,6 @@
   const STORAGE_BEST = 'raaiDieLied.best.v1';
   const STORAGE_SOUND = 'raaiDieLied.sound.v1';
   const STORAGE_MODE = 'raaiDieLied.mode.v1';
-  const RING_CIRCUMFERENCE = 2 * Math.PI * 30;
   const QUESTION_TYPES = ['titel', 'kunstenaar', 'jaar'];
   const HINT_LABELS = { title: 'Titel', artist: 'Kunstenaar', year: 'Jaar' };
   const MODE_DEFS = {
@@ -112,9 +111,6 @@
     quizKicker: $('quizKicker'),
     quizTitle: $('quizTitle'),
     revealView: $('revealView'),
-    timerBox: $('timerBox'),
-    timerRing: $('timerRing'),
-    timerNum: $('timerNum'),
     hintArtistBtn: $('hintArtistBtn'),
     hintYearBtn: $('hintYearBtn'),
     clueRow: $('clueRow'),
@@ -176,10 +172,7 @@
     options: [],
     hints: { title: false, artist: false, year: false },
     hintCost: 0,
-    timeLeft: ROUND_SECONDS,
-    timerEndAt: 0,
-    timerRunning: false,
-    timerInterval: null,
+    questionStartedAt: 0,
     revealTimer: null,
     soundOn: true,
     isPlaying: false,
@@ -319,7 +312,6 @@
   }
 
   function goHome() {
-    stopTimer();
     clearRevealTimer();
     stopConfetti();
     state.yt.token += 1;
@@ -619,7 +611,7 @@
     state.yt.finished = false;
     state.playMode = 'yt';
     setPlayingUi(false);
-    if (el.audioStatus) el.audioStatus.textContent = 'Kon nie die liedjie laai nie — druk om weer te probeer';
+    if (el.audioStatus) el.audioStatus.textContent = 'Kon nie laai nie — probeer weer';
     if (el.audioTime) el.audioTime.textContent = `0:00 / ${formatTime(CLIP_SECONDS)}`;
     setWaveProgress(0);
     showToast('Kon nie die liedjie op YouTube speel nie. Druk speel om weer te probeer.');
@@ -1085,63 +1077,16 @@
     }
   }
 
-  /* ───────────────────────────── tydhouer ───────────────────────────── */
+  /* ───────────────────────────── vinnigheidsbonus ───────────────────────────── */
 
-  function renderTimer() {
-    const seconds = Math.max(0, Number(state.timeLeft) || 0);
-    const shown = Math.max(0, Math.ceil(seconds - 0.001));
-    if (el.timerNum) el.timerNum.textContent = String(shown);
-    if (el.timerRing) {
-      el.timerRing.style.strokeDasharray = String(RING_CIRCUMFERENCE);
-      el.timerRing.style.strokeDashoffset = String(RING_CIRCUMFERENCE * (1 - Math.min(1, seconds / ROUND_SECONDS)));
-    }
-    if (el.timerBox) {
-      el.timerBox.classList.toggle('is-low', seconds <= 8 && seconds > 0);
-      el.timerBox.setAttribute('aria-label', `Tyd oor: ${shown} sekondes`);
-    }
+  function startQuestionClock() {
+    state.questionStartedAt = Date.now();
   }
 
-  function stopTimer() {
-    if (state.timerInterval) {
-      window.clearInterval(state.timerInterval);
-      state.timerInterval = null;
-    }
-    state.timerRunning = false;
-  }
-
-  function tickTimer() {
-    if (!state.timerRunning) return;
-    const remaining = Math.max(0, (state.timerEndAt - Date.now()) / 1000);
-    state.timeLeft = remaining;
-    renderTimer();
-    if (remaining <= 0) {
-      stopTimer();
-      if (!state.answered) handleAnswer(null, { timedOut: true });
-    }
-  }
-
-  function startTimer(seconds) {
-    stopTimer();
-    state.timeLeft = Math.max(0, seconds);
-    state.timerEndAt = Date.now() + state.timeLeft * 1000;
-    state.timerRunning = true;
-    renderTimer();
-    state.timerInterval = window.setInterval(tickTimer, 100);
-  }
-
-  function pauseTimer() {
-    if (!state.timerRunning) return;
-    state.timeLeft = Math.max(0, (state.timerEndAt - Date.now()) / 1000);
-    stopTimer();
-    renderTimer();
-  }
-
-  function resumeTimer() {
-    if (state.timerRunning || state.answered) return;
-    if (state.timeLeft <= 0.02) return;
-    state.timerEndAt = Date.now() + state.timeLeft * 1000;
-    state.timerRunning = true;
-    state.timerInterval = window.setInterval(tickTimer, 100);
+  function remainingSpeedBonusSeconds() {
+    if (!state.questionStartedAt) return 0;
+    const elapsed = Math.max(0, (Date.now() - state.questionStartedAt) / 1000);
+    return Math.max(0, SPEED_BONUS_SECONDS - elapsed);
   }
 
   function clearRevealTimer() {
@@ -1355,7 +1300,7 @@
     if (el.waveform) el.waveform.tabIndex = 0;
     prepareRoundPlayback(song);
 
-    startTimer(ROUND_SECONDS);
+    startQuestionClock();
     startPlaybackFromBeginning();
     if (el.quizTitle) {
       try { el.quizTitle.focus({ preventScroll: true }); } catch (err) { /* ignoreer */ }
@@ -1402,15 +1347,7 @@
     state.answered = true;
     clearRevealTimer();
 
-    let remaining = 0;
-    if (state.timerRunning) {
-      remaining = Math.max(0, (state.timerEndAt - Date.now()) / 1000);
-    } else if (!meta.timedOut) {
-      remaining = Math.max(0, state.timeLeft);
-    }
-    state.timeLeft = remaining;
-    stopTimer();
-    renderTimer();
+    const remaining = remainingSpeedBonusSeconds();
     pauseAudio();
 
     const song = state.current;
@@ -1585,7 +1522,6 @@
     closeAnyDialog();
     stopConfetti();
     clearRevealTimer();
-    stopTimer();
     pauseAudio();
 
     const nextQueue = shuffledQueue(pool, Math.min(ROUNDS, pool.length));
@@ -1602,7 +1538,7 @@
     state.current = state.queue[0];
     state.hints = { title: false, artist: false, year: false };
     state.hintCost = 0;
-    state.timeLeft = ROUND_SECONDS;
+    state.questionStartedAt = 0;
     state.questionType = 'titel';
 
     if (el.roundTotal) el.roundTotal.textContent = String(state.total);
@@ -1652,7 +1588,6 @@
   }
 
   function showResults() {
-    stopTimer();
     clearRevealTimer();
     pauseAudio();
     setPlayingUi(false);
@@ -1879,18 +1814,13 @@
 
   function pauseForDialog() {
     if (el.body.dataset.screen === 'game' && !state.answered) {
-      pauseTimer();
       pauseAudio();
     } else if (!isYouTubeMode() && el.audioEl && !el.audioEl.paused) {
       el.audioEl.pause();
     }
   }
 
-  function handleDialogClose() {
-    if (el.body.dataset.screen === 'game' && !state.answered) {
-      resumeTimer();
-    }
-  }
+  function handleDialogClose() {}
 
   function setupDialogs() {
     $$('dialog.modal').forEach((dialog) => {
@@ -1980,11 +1910,6 @@
     state.mode = MODE_DEFS[storedMode] ? storedMode : 'titel';
     loadBests();
 
-    if (el.timerRing) {
-      el.timerRing.style.strokeDasharray = String(RING_CIRCUMFERENCE);
-      el.timerRing.style.strokeDashoffset = '0';
-    }
-
     setupHome();
     setupPlayer();
     setupDialogs();
@@ -2018,7 +1943,7 @@
       });
     }
 
-    // as die blaaier gewissel word, moenie die tydhouer laat weghardloop nie
+    // as die blaaier gewissel word, moenie die musiek laat aanhou speel nie
     document.addEventListener('visibilitychange', () => {
       if (document.hidden && el.body.dataset.screen === 'game' && !state.answered) {
         pauseAudio();
