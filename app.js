@@ -18,10 +18,8 @@
   const PACKS = DATA.packs || {};
   const SONG_BY_ID = new Map(SONGS.map((song) => [song.id, song]));
   const ROUNDS = 10;
-  const SPEED_BONUS_SECONDS = 25;
   const CLIP_SECONDS = 20;
   const BASE_POINTS = 100;
-  const TIME_BONUS_PER_SECOND = 4;
   const HINT_COST = 25;
   const STORAGE_BEST = 'raaiDieLied.best.v1';
   const STORAGE_SOUND = 'raaiDieLied.sound.v1';
@@ -172,7 +170,6 @@
     options: [],
     hints: { title: false, artist: false, year: false },
     hintCost: 0,
-    questionStartedAt: 0,
     revealTimer: null,
     soundOn: true,
     isPlaying: false,
@@ -1077,18 +1074,6 @@
     }
   }
 
-  /* ───────────────────────────── vinnigheidsbonus ───────────────────────────── */
-
-  function startQuestionClock() {
-    state.questionStartedAt = Date.now();
-  }
-
-  function remainingSpeedBonusSeconds() {
-    if (!state.questionStartedAt) return 0;
-    const elapsed = Math.max(0, (Date.now() - state.questionStartedAt) / 1000);
-    return Math.max(0, SPEED_BONUS_SECONDS - elapsed);
-  }
-
   function clearRevealTimer() {
     if (state.revealTimer) {
       window.clearTimeout(state.revealTimer);
@@ -1300,7 +1285,6 @@
     if (el.waveform) el.waveform.tabIndex = 0;
     prepareRoundPlayback(song);
 
-    startQuestionClock();
     startPlaybackFromBeginning();
     if (el.quizTitle) {
       try { el.quizTitle.focus({ preventScroll: true }); } catch (err) { /* ignoreer */ }
@@ -1347,7 +1331,6 @@
     state.answered = true;
     clearRevealTimer();
 
-    const remaining = remainingSpeedBonusSeconds();
     pauseAudio();
 
     const song = state.current;
@@ -1356,14 +1339,12 @@
     const timedOut = Boolean(meta.timedOut);
 
     let points = 0;
-    let timeBonus = 0;
     let streakBonus = 0;
     if (correct) {
-      timeBonus = Math.round(remaining * TIME_BONUS_PER_SECOND);
       state.streak += 1;
       state.bestStreak = Math.max(state.bestStreak, state.streak);
       streakBonus = Math.min(state.streak - 1, 5) * 15;
-      points = Math.max(10, BASE_POINTS + timeBonus + streakBonus - state.hintCost);
+      points = Math.max(10, BASE_POINTS + streakBonus - state.hintCost);
       state.score += points;
       state.correctCount += 1;
     } else {
@@ -1379,7 +1360,6 @@
       correct,
       timedOut,
       points,
-      timeBonus,
       streakBonus,
       hintCost: state.hintCost,
       round: state.index + 1
@@ -1453,7 +1433,6 @@
       const chips = [];
       if (entry.correct) {
         chips.push({ text: 'Basispunt +100', tone: 'plus' });
-        chips.push({ text: `Vinnig +${entry.timeBonus}`, tone: entry.timeBonus > 0 ? 'plus' : '' });
         if (entry.streakBonus > 0) chips.push({ text: `Reeks +${entry.streakBonus}`, tone: 'plus' });
         const usedHints = Array.isArray(entry.hintsUsed) ? entry.hintsUsed : [];
         ['title', 'artist', 'year'].forEach((kind) => {
@@ -1538,7 +1517,6 @@
     state.current = state.queue[0];
     state.hints = { title: false, artist: false, year: false };
     state.hintCost = 0;
-    state.questionStartedAt = 0;
     state.questionType = 'titel';
 
     if (el.roundTotal) el.roundTotal.textContent = String(state.total);
