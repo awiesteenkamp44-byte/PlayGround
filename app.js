@@ -345,7 +345,13 @@
       node.title = `${count} liedjies`;
     });
     $$('[data-range-for]').forEach((node) => {
-      const pool = packSongs(node.dataset.rangeFor);
+      const key = node.dataset.rangeFor;
+      const packMeta = PACKS[key];
+      if (packMeta && packMeta.range) {
+        node.textContent = packMeta.range;
+        return;
+      }
+      const pool = packSongs(key);
       if (!pool.length) return;
       let min = Infinity;
       let max = -Infinity;

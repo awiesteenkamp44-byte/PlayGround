@@ -21,12 +21,12 @@
 
 ’n Gratis, blaaiergebaseerde raaispeletjie waarin jy 20 sekondes van ’n liedjie hoor en een van vier antwoorde moet kies. Die bank het 23 301 speelbare treffers in drie pakkette, plus ’n gemengde volle reeks:
 
-- **Nuwe Afrikaans** (2000–2026) — 4 548 liedjies
+- **Nuwe Afrikaans** (2000–2027) — 4 548 liedjies
 - **Goue Oue** (1965–1999) — 469 liedjies
-- **Country** (1970–2026) — 18 284 liedjies
+- **Country** (1970–2027) — 18 284 liedjies
 - **Volle Trefferlys** — al 23 301 deurmekaar
 
-Nuwe Afrikaans en Goue Oue bevat net Afrikaanse musiek: eersgenoemde dek 2000 tot vandag, laasgenoemde die goue oues van voor 2000. Country dek 1970 tot vandag.
+Nuwe Afrikaans en Goue Oue bevat net Afrikaanse musiek: eersgenoemde dek 2000 tot 2027, laasgenoemde die goue oues van voor 2000. Country dek 1970 tot 2027.
 
 Kies ook een van vier spelmodi: **Titel**, **Kunstenaar**, **Jaar** of **Gemeng**, waar die vraagtipe elke ronde wissel.
 
